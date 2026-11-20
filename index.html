@@ -60,7 +60,7 @@
             padding: 4px 12px;
             border-radius: 16px;
         }
-        
+
         .user-pill-select {
             appearance: none;
             -webkit-appearance: none;
@@ -273,6 +273,7 @@
             margin-top: 6px;
             display: flex;
             gap: 12px;
+            flex-wrap: wrap;
         }
 
         .recipe-actions {
@@ -401,48 +402,54 @@
             text-transform: uppercase;
         }
 
-        /* TRUE FULLSCREEN MODAL */
+        /* HARD-FORCED FULLSCREEN MODAL */
         .app-modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            background: white;
-            z-index: 4000;
-            flex-direction: column;
+            display: none !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            background: #FFFFFF !important;
+            z-index: 99999 !important;
+            flex-direction: column !important;
         }
         .app-modal-overlay.active {
-            display: flex;
+            display: flex !important;
         }
         .app-modal-card {
-            background: white;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            border-radius: 0;
+            background: #FFFFFF !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            max-height: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
         }
         .app-modal-header {
-            padding: 16px;
-            background: var(--primary);
-            color: white;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            padding: 16px !important;
+            background: var(--primary) !important;
+            color: white !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
         }
         .app-modal-body {
-            padding: 20px;
-            overflow-y: auto;
-            flex: 1;
-            padding-bottom: calc(40px + var(--safe-bottom));
+            padding: 24px !important;
+            overflow-y: auto !important;
+            flex: 1 !important;
+            padding-bottom: 80px !important;
         }
         .app-modal-close {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 2rem;
-            cursor: pointer;
-            line-height: 1;
+            background: none !important;
+            border: none !important;
+            color: white !important;
+            font-size: 2.2rem !important;
+            cursor: pointer !important;
+            line-height: 1 !important;
         }
 
         .utility-box {
@@ -484,13 +491,13 @@
             margin: 8px 0;
         }
 
-        /* SLIDE COOKING MODE */
+        /* CLEAN SLIDE COOKING MODE (NO STEP LABELS / NO UNDERSCORES / NO INGREDIENTS) */
         .cooking-mode-overlay {
             display: none;
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
             background: #FFF;
-            z-index: 5000;
+            z-index: 100000;
             flex-direction: column;
             padding: 24px;
         }
@@ -504,36 +511,17 @@
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 20px;
+            padding: 24px;
             background: #F8F9FA;
             border-radius: 12px;
             margin: 16px 0;
             border: 1px solid var(--border-color);
         }
-        .step-title-slide {
-            font-size: 2rem;
-            font-weight: 800;
-            color: var(--primary);
-        }
         .step-focus-text {
-            font-size: 1.3rem;
-            line-height: 1.5;
+            font-size: 1.45rem;
+            line-height: 1.55;
             color: #222;
-        }
-
-        .shopping-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: white;
-            padding: 12px 16px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            margin-bottom: 8px;
-        }
-        .shopping-item.checked label {
-            text-decoration: line-through;
-            color: var(--text-muted);
+            max-width: 720px;
         }
 
         .review-card {
@@ -561,20 +549,18 @@
         <div class="header-left">
             <span id="app-header-title" style="font-weight:700;">Family Recipes</span>
             <div class="user-pill-dropdown">
-                <select id="headerUserSelect" class="user-pill-select" onchange="window.selectHeaderAccount(this.value)">
-                    <!-- Dynamically populated -->
-                </select>
+                <select id="headerUserSelect" class="user-pill-select" onchange="window.selectHeaderAccount(this.value)"></select>
             </div>
         </div>
-        <button id="adminHeaderBtn" class="admin-header-btn" onclick="window.switchView('admin', document.querySelectorAll('nav .nav-item')[4])">Admin</button>
+        <button id="adminHeaderBtn" class="admin-header-btn" onclick="window.switchView('admin', document.querySelectorAll('nav .nav-item')[2])">Admin</button>
     </header>
 
     <div class="main-container">
-        
+
         <!-- BROWSE VIEW -->
         <div id="view-browse" class="view-content active">
             <input type="text" id="searchInput" class="search-bar" placeholder="Search recipes or ingredients..." oninput="window.filterAndRenderRecipes()">
-            
+
             <div class="filter-container" id="filterContainer">
                 <button class="filter-pill active" onclick="window.setFilter('all', this)">All</button>
                 <button class="filter-pill" onclick="window.setFilter('food', this)">Food</button>
@@ -584,7 +570,7 @@
                 <button class="filter-pill" onclick="window.setFilter('drinks', this)">Drinks</button>
                 <button class="filter-pill" onclick="window.setFilter('vegetarian', this)">Vegetarian</button>
                 <button class="filter-pill" onclick="window.setFilter('gluten-free', this)">Gluten-Free</button>
-                <button class="filter-pill" onclick="window.setFilter('quick', this)">Quick (<30m)</button>
+                <button class="filter-pill" onclick="window.setFilter('quick', this)">Quick (&lt;30m)</button>
                 <button class="filter-pill" onclick="window.setFilter('popular', this)">Most Popular</button>
                 <button class="filter-pill" onclick="window.setFilter('favorites', this)">Favorites</button>
             </div>
@@ -617,10 +603,10 @@
             </div>
             <div class="form-group">
                 <label>Dietary & Quick Tags</label>
-                <div style="display:flex; gap:12px; font-size:0.9rem;">
+                <div style="display:flex; gap:12px; font-size:0.9rem; flex-wrap:wrap;">
                     <label><input type="checkbox" id="tagVeg"> Vegetarian</label>
                     <label><input type="checkbox" id="tagGF"> Gluten-Free</label>
-                    <label><input type="checkbox" id="tagQuick"> Quick (<30m)</label>
+                    <label><input type="checkbox" id="tagQuick"> Quick (&lt;30m)</label>
                 </div>
             </div>
             <div class="form-group">
@@ -628,29 +614,10 @@
                 <textarea id="upIngredients" class="form-control" placeholder="1 cup whole milk&#10;0.5 cups peanut butter&#10;2 tbsp brown sugar..."></textarea>
             </div>
             <div class="form-group">
-                <label>Step-by-Step Instructions & Steps</label>
+                <label>Step-by-Step Instructions &amp; Steps</label>
                 <textarea id="upDetails" class="form-control" placeholder="1. Blend the base ingredients together...&#10;2. Pour into pint container and freeze overnight..."></textarea>
             </div>
             <button class="btn" onclick="window.saveUploadedRecipe()">Save Recipe Card</button>
-        </div>
-
-        <!-- COLLECTIONS VIEW -->
-        <div id="view-collections" class="view-content">
-            <h3 style="margin-bottom:12px;">Saved Collections</h3>
-            <div class="form-group" style="display:flex; gap:8px;">
-                <input type="text" id="newCollectionName" class="form-control" placeholder="New collection name...">
-                <button class="btn" style="width:auto; padding: 0 16px;" onclick="window.createCollection()">Create</button>
-            </div>
-            <div id="collectionsContainer"></div>
-        </div>
-
-        <!-- SHOPPING LIST VIEW -->
-        <div id="view-shopping" class="view-content">
-            <div class="form-group" style="display: flex; gap: 8px;">
-                <input type="text" id="shopItemInput" class="form-control" placeholder="Add custom grocery item...">
-                <button class="btn" style="width: auto; padding: 0 20px;" onclick="window.addShoppingItem()">Add</button>
-            </div>
-            <div id="shoppingListContainer"></div>
         </div>
 
         <!-- ADMIN PORTAL VIEW -->
@@ -660,7 +627,7 @@
 
     </div>
 
-    <!-- TRUE FULLSCREEN IN-APP MODAL -->
+    <!-- FORCED FULLSCREEN IN-APP MODAL -->
     <div class="app-modal-overlay" id="recipeModal">
         <div class="app-modal-card">
             <div class="app-modal-header">
@@ -668,19 +635,18 @@
                 <button class="app-modal-close" onclick="window.closeAppModal()">&times;</button>
             </div>
             <div class="app-modal-body">
-                <img id="modalImage" class="recipe-img" style="display:none; height:220px;" alt="Recipe photo">
-                <h2 id="modalTitle" style="margin-bottom: 8px; font-size: 1.6rem;">Recipe Title</h2>
-                
+                <img id="modalImage" class="recipe-img" style="display:none; height:240px;" alt="Recipe photo">
+                <h2 id="modalTitle" style="margin-bottom: 8px; font-size: 1.8rem;">Recipe Title</h2>
+
                 <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
                     <button class="card-btn" style="background:#E8F5E9; color:#2E7D32;" onclick="window.markRecipeCooked()">🍳 Cooked Today</button>
                     <button class="card-btn" onclick="window.startCookingMode()">📖 Cooking Mode</button>
                     <button class="card-btn" onclick="window.exportRecipeCard()">📋 Export Card</button>
-                    <button class="card-btn" onclick="window.promptAddToCollection()">📁 Add to Collection</button>
                 </div>
 
                 <!-- Scaler & Unit Converter Utility -->
                 <div class="utility-box">
-                    <div class="utility-title">Scale Portion & Units</div>
+                    <div class="utility-title">Scale Portion &amp; Units</div>
                     <div class="scale-btns" style="margin-bottom:8px;">
                         <button class="scale-btn active" onclick="window.scaleIngredients(1, this)">1x</button>
                         <button class="scale-btn" onclick="window.scaleIngredients(2, this)">2x Double</button>
@@ -710,15 +676,13 @@
 
                 <div class="section-label-header">Ingredients</div>
                 <div id="modalIngredients" class="recipe-details" style="font-size: 1rem; color: #333;">Ingredients...</div>
-                
-                <button class="btn" style="margin-top: 12px; margin-bottom: 20px; background: #2E7D32;" onclick="window.addRecipeToShoppingList()">+ Add Ingredients to Shopping List</button>
 
                 <div class="section-label-header">Step-by-Step Instructions</div>
                 <div id="modalDetails" class="recipe-details" style="font-size: 1rem; color: #333;">Steps...</div>
 
                 <!-- Reviews & Ratings Section -->
-                <div style="margin-top:24px; border-top:1px solid var(--border-color); padding-top:16px;">
-                    <h4>Family Reviews & Ratings</h4>
+                <div style="margin-top:32px; border-top:1px solid var(--border-color); padding-top:20px;">
+                    <h4>Family Reviews &amp; Ratings</h4>
                     <div class="form-group" style="margin-top:8px;">
                         <select id="reviewRatingSelect" class="form-control" style="margin-bottom:6px;">
                             <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
@@ -736,24 +700,21 @@
         </div>
     </div>
 
-    <!-- SLIDE-BASED STEP-BY-STEP COOKING MODE -->
+    <!-- CLEAN SLIDE COOKING MODE -->
     <div class="cooking-mode-overlay" id="cookingModeOverlay">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span id="cookingSlideHeader" style="font-weight:700; color:var(--primary);">Slide 1</span>
-            <button class="card-btn delete-btn" onclick="window.exitCookingMode()">Exit Cooking Mode</button>
+        <div style="display:flex; justify-content:flex-end; align-items:center;">
+            <button class="card-btn delete-btn" onclick="window.exitCookingMode()">Exit</button>
         </div>
 
-        <div class="step-focus-card" id="stepFocusCard">
-            <!-- Slide content renders dynamically -->
-        </div>
+        <div class="step-focus-card" id="stepFocusCard"></div>
 
         <div style="display:flex; gap:12px;">
             <button class="btn" style="background:#666;" onclick="window.navSlide(-1)">Previous</button>
-            <button class="btn" onclick="window.navSlide(1)">Next Slide</button>
+            <button class="btn" onclick="window.navSlide(1)">Next</button>
         </div>
     </div>
 
-    <!-- BOTTOM NAVIGATION -->
+    <!-- BOTTOM NAVIGATION (NO LISTS OR GROCERY) -->
     <nav>
         <button class="nav-item active" onclick="window.switchView('browse', this)">
             <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
@@ -763,21 +724,12 @@
             <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Add
         </button>
-        <button class="nav-item" onclick="window.switchView('collections', this)">
-            <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
-            Lists
-        </button>
-        <button class="nav-item" onclick="window.switchView('shopping', this)">
-            <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
-            Grocery
-        </button>
         <button class="nav-item" onclick="window.switchView('admin', this)">
             <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
             Admin
         </button>
     </nav>
 
-    <!-- Firebase SDK Modules -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -795,22 +747,17 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const recipesRef = ref(db, 'recipes');
-        const shoppingRef = ref(db, 'shopping');
         const usersRef = ref(db, 'users');
-        const collectionsRef = ref(db, 'collections');
 
         let recipes = {};
-        let shoppingItems = {};
         let users = {};
-        let collections = {};
         let currentFilter = 'all';
         let isAdmin = localStorage.getItem('recipe_admin_auth') === 'true';
         let currentUser = localStorage.getItem('recipe_current_user') || 'Guest';
 
         let currentModalKey = null;
         let currentModalRecipe = null;
-        let originalModalIngredients = '';
-        let originalModalDetails = '';
+        let currentScale = 1;
         let currentUnitSystem = 'metric';
 
         let timerInterval = null;
@@ -825,49 +772,38 @@
             window.filterAndRenderRecipes();
         });
 
-        onValue(shoppingRef, (snapshot) => {
-            shoppingItems = snapshot.val() || {};
-            renderShoppingList();
-        });
-
         onValue(usersRef, (snapshot) => {
             users = snapshot.val() || {};
             renderHeaderUserDropdown();
-        });
-
-        onValue(collectionsRef, (snapshot) => {
-            collections = snapshot.val() || {};
-            renderCollections();
+            if (document.getElementById('view-admin').classList.contains('active')) {
+                renderAdminView();
+            }
         });
 
         updateAdminHeaderUI();
 
         function updateAdminHeaderUI() {
             const btn = document.getElementById('adminHeaderBtn');
-            if (btn) {
-                if (isAdmin) {
-                    btn.innerText = 'Admin Active';
-                    btn.classList.add('active');
-                } else {
-                    btn.innerText = 'Admin';
-                    btn.classList.remove('active');
-                }
+            if (!btn) return;
+            if (isAdmin) {
+                btn.innerText = 'Admin Active';
+                btn.classList.add('active');
+            } else {
+                btn.innerText = 'Admin';
+                btn.classList.remove('active');
             }
         }
 
         function renderHeaderUserDropdown() {
             const select = document.getElementById('headerUserSelect');
             if (!select) return;
-
-            const userList = ['Guest', ...Object.values(users).map(u => u.name)];
-            
+            const userList = ['Guest', ...Object.values(users).map(u => u.name).filter(Boolean)];
             if (!userList.includes(currentUser)) {
                 currentUser = 'Guest';
                 localStorage.setItem('recipe_current_user', 'Guest');
             }
-
-            select.innerHTML = userList.map(name => 
-                `<option value="${name}" ${name === currentUser ? 'selected' : ''}>Logged in as: ${name}</option>`
+            select.innerHTML = userList.map(name =>
+                `<option value="${escapeAttr(name)}" ${name === currentUser ? 'selected' : ''}>Logged in as: ${escapeHtml(name)}</option>`
             ).join('');
         }
 
@@ -875,239 +811,113 @@
             currentUser = name;
             localStorage.setItem('recipe_current_user', name);
             window.filterAndRenderRecipes();
-            renderCollections();
         };
 
-        window.switchView = function(viewName, element) {
-            document.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('nav .nav-item').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById('view-' + viewName).classList.add('active');
-            if (element) element.classList.add('active');
+        window.switchView = function(viewName, navEl) {
+            document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.add('active');
 
-            const headerTitle = document.getElementById('app-header-title');
-            if (viewName === 'browse') headerTitle.innerText = 'Family Recipes';
-            if (viewName === 'upload') headerTitle.innerText = 'Add New Recipe';
-            if (viewName === 'collections') headerTitle.innerText = 'Saved Collections';
-            if (viewName === 'shopping') headerTitle.innerText = 'Shopping List';
+            document.querySelectorAll('nav .nav-item').forEach(n => n.classList.remove('active'));
+            if (navEl) navEl.classList.add('active');
+
             if (viewName === 'admin') {
-                headerTitle.innerText = 'Admin Portal';
-                renderAdminUI();
-            }
-
-            updateAdminHeaderUI();
-        };
-
-        function renderAdminUI() {
-            const container = document.getElementById('adminCardContent');
-            if (isAdmin) {
-                const totalRecipes = Object.keys(recipes).length;
-                let totalCooks = 0;
-                let topRecipe = 'None';
-                let maxCooks = 0;
-                let forgottenGems = 0;
-                const now = Date.now();
-
-                Object.values(recipes).forEach(r => {
-                    const cooks = r.cookCount || 0;
-                    totalCooks += cooks;
-                    if (cooks > maxCooks) {
-                        maxCooks = cooks;
-                        topRecipe = r.title;
-                    }
-                    if (!r.lastCooked || (now - r.lastCooked > 60 * 24 * 60 * 60 * 1000)) {
-                        forgottenGems++;
-                    }
-                });
-
-                container.innerHTML = `
-                    <h2 style="margin-bottom:12px;">Admin Dashboard</h2>
-                    <div class="stat-grid">
-                        <div class="stat-box"><div class="stat-val">${totalRecipes}</div><div class="stat-lbl">Total Recipes</div></div>
-                        <div class="stat-box"><div class="stat-val">${totalCooks}</div><div class="stat-lbl">Total Meals Cooked</div></div>
-                        <div class="stat-box"><div class="stat-val">${forgottenGems}</div><div class="stat-lbl">Forgotten Gems (>60d)</div></div>
-                        <div class="stat-box"><div class="stat-val">${Object.keys(users).length}</div><div class="stat-lbl">Family Accounts</div></div>
-                    </div>
-                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Most Popular Dish: <b>${topRecipe}</b></p>
-                    
-                    <hr style="margin:16px 0; border:none; border-top:1px solid var(--border-color);">
-                    
-                    <h3 style="margin-bottom:8px;">Manage Family Accounts</h3>
-                    <div class="form-group" style="display:flex; gap:8px;">
-                        <input type="text" id="adminNewUserName" class="form-control" placeholder="Add profile name...">
-                        <button class="btn" style="width:auto; padding:0 16px;" onclick="window.adminAddUser()">Add Profile</button>
-                    </div>
-                    <div id="adminUserList" style="margin-bottom:16px;">
-                        ${Object.entries(users).map(([k, u]) => `
-                            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #EEE;">
-                                <span>${u.name}</span>
-                                <button class="card-btn delete-btn" onclick="window.adminRemoveUser('${k}')">Remove</button>
-                            </div>
-                        `).join('')}
-                    </div>
-
-                    <button class="btn" style="background:#d32f2f;" onclick="window.adminSignOut()">Sign Out Admin</button>
-                `;
-            } else {
-                container.innerHTML = `
-                    <h2 style="margin-bottom: 16px; text-align:center;">Admin Sign In</h2>
-                    <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="adminPasswordInput" class="form-control" placeholder="Enter admin password">
-                    </div>
-                    <button class="btn" onclick="window.verifyAdminPassword()">Sign In</button>
-                `;
-            }
-        }
-
-        window.adminAddUser = function() {
-            const input = document.getElementById('adminNewUserName');
-            const name = input.value.trim();
-            if (!name) return;
-            push(usersRef, { name }).then(() => {
-                input.value = '';
-                renderAdminUI();
-            });
-        };
-
-        window.adminRemoveUser = function(key) {
-            if (confirm("Remove this profile account?")) {
-                remove(ref(db, `users/${key}`)).then(() => renderAdminUI());
+                renderAdminView();
             }
         };
 
-        window.verifyAdminPassword = function() {
-            const pwd = document.getElementById('adminPasswordInput').value.trim();
-            if (pwd === 'FOOD') {
-                isAdmin = true;
-                localStorage.setItem('recipe_admin_auth', 'true');
-                updateAdminHeaderUI();
-                renderAdminUI();
-                window.filterAndRenderRecipes();
-                renderCollections();
-            } else {
-                alert('Incorrect password!');
-            }
-        };
-
-        window.adminSignOut = function() {
-            isAdmin = false;
-            localStorage.removeItem('recipe_admin_auth');
-            updateAdminHeaderUI();
-            renderAdminUI();
-            window.filterAndRenderRecipes();
-            renderCollections();
-        };
-
-        window.setFilter = function(filterType, pillElement) {
-            currentFilter = filterType;
-            document.querySelectorAll('.filter-pill').forEach(el => el.classList.remove('active'));
-            pillElement.classList.add('active');
+        window.setFilter = function(filter, btnEl) {
+            currentFilter = filter;
+            document.querySelectorAll('#filterContainer .filter-pill').forEach(p => p.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
             window.filterAndRenderRecipes();
         };
 
         window.filterAndRenderRecipes = function() {
-            const searchQuery = (document.getElementById('searchInput')?.value || '').toLowerCase();
             const grid = document.getElementById('recipeGrid');
             if (!grid) return;
 
-            let recipeEntries = Object.entries(recipes);
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const entries = Object.entries(recipes).filter(([, r]) => {
+                if (!r || typeof r !== 'object') return false;
+                const cat = (r.category || '').toLowerCase();
+                const tags = Array.isArray(r.tags) ? r.tags.map(t => String(t).toLowerCase()) : [];
+                const favs = Array.isArray(r.favorites) ? r.favorites : [];
 
-            if (currentFilter === 'popular') {
-                recipeEntries.sort((a, b) => (b[1].cookCount || 0) - (a[1].cookCount || 0));
-            }
+                if (currentFilter === 'food' && cat === 'drinks') return false;
+                if (['starters', 'mains', 'desserts', 'drinks'].includes(currentFilter) && cat !== currentFilter) return false;
+                if (['vegetarian', 'gluten-free', 'quick'].includes(currentFilter) && !tags.includes(currentFilter)) return false;
+                if (currentFilter === 'favorites' && !favs.includes(currentUser)) return false;
 
-            const filtered = recipeEntries.filter(([key, recipe]) => {
-                const matchesSearch = (recipe.title || '').toLowerCase().includes(searchQuery) || 
-                                     (recipe.ingredients || '').toLowerCase().includes(searchQuery) ||
-                                     (recipe.details || '').toLowerCase().includes(searchQuery);
-                
-                if (!matchesSearch) return false;
-
-                if (currentFilter === 'all' || currentFilter === 'popular') return true;
-                if (currentFilter === 'favorites') return recipe.favorites && recipe.favorites[currentUser];
-                if (currentFilter === 'food') return ['starters', 'mains', 'desserts'].includes(recipe.category);
-                if (currentFilter === 'vegetarian') return recipe.veg;
-                if (currentFilter === 'gluten-free') return recipe.gf;
-                if (currentFilter === 'quick') return recipe.quick;
-                
-                return recipe.category === currentFilter;
+                if (query) {
+                    const hay = [
+                        r.title || '',
+                        r.category || '',
+                        r.ingredients || '',
+                        r.details || '',
+                        tags.join(' ')
+                    ].join(' ').toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
             });
 
-            if (filtered.length === 0) {
-                grid.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding: 30px;">No recipes found.</p>`;
+            if (currentFilter === 'popular') {
+                entries.sort((a, b) => (b[1].cookedCount || 0) - (a[1].cookedCount || 0));
+            }
+
+            if (entries.length === 0) {
+                grid.innerHTML = `<div class="recipe-card"><p style="color:var(--text-muted);">No matching recipes found.</p></div>`;
                 return;
             }
 
-            grid.innerHTML = filtered.map(([key, recipe]) => `
-                <div class="recipe-card">
-                    ${recipe.image ? `<img src="${recipe.image}" class="recipe-img" alt="${recipe.title}">` : ''}
-                    <div class="recipe-header">
-                        <div>
-                            <div class="recipe-tags">
-                                <span class="recipe-category">${recipe.category}</span>
-                                ${recipe.veg ? `<span class="tag-badge">Veg</span>` : ''}
-                                ${recipe.gf ? `<span class="tag-badge">Gluten-Free</span>` : ''}
-                                ${recipe.quick ? `<span class="tag-badge">Quick</span>` : ''}
-                                ${recipe.timerMins ? `<span class="tag-badge" style="background:#FFF3E0; color:#E65100;">⏱️ ${recipe.timerMins}m</span>` : ''}
-                            </div>
-                            <div class="recipe-title">${recipe.title}</div>
-                        </div>
-                        <div class="recipe-actions">
-                            <button class="card-btn" onclick="window.openInAppModal('${key}')">Open</button>
-                            ${isAdmin ? `
-                                <button class="card-btn" style="background:#e3f2fd; color:#1565c0; border-color:#bbdefb;" onclick="window.editRecipeCategory('${key}')">Edit</button>
-                                <button class="card-btn delete-btn" onclick="window.deleteRecipe('${key}')">Delete</button>
-                            ` : ''}
-                            <button class="fav-btn ${(recipe.favorites && recipe.favorites[currentUser]) ? 'favorited' : ''}" onclick="window.toggleFavorite('${key}')">★</button>
-                        </div>
-                    </div>
-                    <div class="recipe-meta">
-                        <span>🍳 Cooked ${recipe.cookCount || 0}x</span>
-                        <span>⭐ ${calcAvgRating(recipe.reviews)}</span>
-                    </div>
-                    ${recipe.ingredients ? `
-                        <div style="font-weight:700; font-size:0.8rem; margin-top:8px; color:var(--primary);">INGREDIENTS</div>
-                        <div class="recipe-details">${recipe.ingredients}</div>
-                    ` : ''}
-                    <div style="font-weight:700; font-size:0.8rem; margin-top:8px; color:var(--text-muted);">STEPS</div>
-                    <div class="recipe-details">${recipe.details}</div>
-                </div>
-            `).join('');
-        };
+            grid.innerHTML = entries.map(([key, r]) => {
+                const favs = Array.isArray(r.favorites) ? r.favorites : [];
+                const isFav = favs.includes(currentUser);
+                const tags = Array.isArray(r.tags) ? r.tags : [];
+                const timerBadge = r.timerMins ? `<span>⏱ ${Number(r.timerMins)}m</span>` : '';
+                const cookedBadge = r.cookedCount ? `<span>🍳 ${Number(r.cookedCount)}</span>` : '';
+                const imgHtml = r.image ? `<img src="${escapeAttr(r.image)}" class="recipe-img" alt="${escapeAttr(r.title || 'Recipe')}" onerror="this.style.display='none'">` : '';
 
-        function calcAvgRating(reviews) {
-            if (!reviews) return 'No reviews';
-            const vals = Object.values(reviews).map(r => parseInt(r.rating));
-            const avg = (vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(1);
-            return `${avg} (${vals.length})`;
-        }
+                return `
+                    <div class="recipe-card" onclick="window.openRecipeModal('${escapeAttr(key)}')">
+                        ${imgHtml}
+                        <div class="recipe-header">
+                            <div class="recipe-title">${escapeHtml(r.title || 'Untitled Recipe')}</div>
+                            <div class="recipe-actions" onclick="event.stopPropagation()">
+                                <button class="fav-btn ${isFav ? 'favorited' : ''}" onclick="window.toggleFavorite('${escapeAttr(key)}')">★</button>
+                                ${isAdmin ? `<button class="card-btn delete-btn" onclick="window.deleteRecipe('${escapeAttr(key)}')">Delete</button>` : ''}
+                            </div>
+                        </div>
+                        <div class="recipe-tags">
+                            <span class="recipe-category">${escapeHtml(r.category || 'mains')}</span>
+                            ${tags.map(t => `<span class="tag-badge">${escapeHtml(t)}</span>`).join('')}
+                        </div>
+                        <div class="recipe-meta">
+                            ${r.author ? `<span>By ${escapeHtml(r.author)}</span>` : ''}
+                            ${timerBadge}
+                            ${cookedBadge}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
 
         window.toggleFavorite = function(key) {
-            const currentFav = recipes[key]?.favorites?.[currentUser] || false;
-            update(ref(db, `recipes/${key}/favorites`), { [currentUser]: !currentFav });
-        };
-
-        window.editRecipeCategory = function(key) {
-            if (!isAdmin) return;
-            const currentRecipe = recipes[key];
-            if (!currentRecipe) return;
-
-            const newCategory = prompt("Move to category (starters, mains, desserts, drinks):", currentRecipe.category);
-            if (!newCategory) return;
-
-            const normalized = newCategory.trim().toLowerCase();
-            if (['starters', 'mains', 'desserts', 'drinks'].includes(normalized)) {
-                update(ref(db, `recipes/${key}`), { category: normalized });
-            } else {
-                alert("Invalid category!");
-            }
+            const r = recipes[key];
+            if (!r) return;
+            const favs = Array.isArray(r.favorites) ? [...r.favorites] : [];
+            const idx = favs.indexOf(currentUser);
+            if (idx >= 0) favs.splice(idx, 1);
+            else favs.push(currentUser);
+            update(ref(db, `recipes/${key}`), { favorites: favs });
         };
 
         window.deleteRecipe = function(key) {
             if (!isAdmin) return;
-            if (confirm("Delete this recipe card?")) {
+            if (confirm('Delete this recipe?')) {
                 remove(ref(db, `recipes/${key}`));
+                if (currentModalKey === key) window.closeAppModal();
             }
         };
 
@@ -1115,22 +925,32 @@
             const title = document.getElementById('upTitle').value.trim();
             const category = document.getElementById('upCategory').value;
             const image = document.getElementById('upImage').value.trim();
-            const timerMins = document.getElementById('upTimerMins').value.trim();
+            const timerMins = parseInt(document.getElementById('upTimerMins').value, 10) || 0;
             const ingredients = document.getElementById('upIngredients').value.trim();
             const details = document.getElementById('upDetails').value.trim();
-            const veg = document.getElementById('tagVeg').checked;
-            const gf = document.getElementById('tagGF').checked;
-            const quick = document.getElementById('tagQuick').checked;
 
-            if(!title || !details) {
-                alert('Please fill in title and instructions.');
+            if (!title) {
+                alert('Please enter a recipe title.');
                 return;
             }
 
+            const tags = [];
+            if (document.getElementById('tagVeg').checked) tags.push('vegetarian');
+            if (document.getElementById('tagGF').checked) tags.push('gluten-free');
+            if (document.getElementById('tagQuick').checked) tags.push('quick');
+
             push(recipesRef, {
-                title, category, image, ingredients, details, veg, gf, quick,
-                timerMins: timerMins ? parseInt(timerMins) : null,
-                cookCount: 0,
+                title,
+                category,
+                image,
+                timerMins,
+                tags,
+                ingredients,
+                details,
+                author: currentUser,
+                cookedCount: 0,
+                favorites: [],
+                reviews: [],
                 createdAt: Date.now()
             }).then(() => {
                 document.getElementById('upTitle').value = '';
@@ -1138,341 +958,343 @@
                 document.getElementById('upTimerMins').value = '';
                 document.getElementById('upIngredients').value = '';
                 document.getElementById('upDetails').value = '';
+                document.getElementById('tagVeg').checked = false;
+                document.getElementById('tagGF').checked = false;
+                document.getElementById('tagQuick').checked = false;
                 window.switchView('browse', document.querySelectorAll('nav .nav-item')[0]);
             });
         };
 
-        window.openInAppModal = function(key) {
-            const recipe = recipes[key];
-            if (!recipe) return;
-
+        window.openRecipeModal = function(key) {
+            const r = recipes[key];
+            if (!r) return;
             currentModalKey = key;
-            currentModalRecipe = recipe;
-            originalModalIngredients = recipe.ingredients || '';
-            originalModalDetails = recipe.details || '';
+            currentModalRecipe = r;
+            currentScale = 1;
+            currentUnitSystem = 'metric';
 
-            document.getElementById('modalCategory').innerText = recipe.category;
-            document.getElementById('modalTitle').innerText = recipe.title;
-            document.getElementById('modalIngredients').innerText = recipe.ingredients || 'No separate ingredients list provided.';
-            document.getElementById('modalDetails').innerText = recipe.details || '';
-            
-            const modalImg = document.getElementById('modalImage');
-            if (recipe.image) {
-                modalImg.src = recipe.image;
-                modalImg.style.display = 'block';
+            document.getElementById('modalCategory').innerText = (r.category || 'mains').toUpperCase();
+            document.getElementById('modalTitle').innerText = r.title || 'Untitled Recipe';
+
+            const imgEl = document.getElementById('modalImage');
+            if (r.image) {
+                imgEl.src = r.image;
+                imgEl.style.display = 'block';
             } else {
-                modalImg.style.display = 'none';
+                imgEl.style.display = 'none';
             }
 
-            if (recipe.timerMins) {
-                window.setKitchenTimer(recipe.timerMins);
-            } else {
-                window.resetTimer();
+            document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
+            const firstScaleBtn = document.querySelector('.utility-box .scale-btn');
+            if (firstScaleBtn) firstScaleBtn.classList.add('active');
+            document.getElementById('unitMetricBtn').classList.add('active');
+            document.getElementById('unitImperialBtn').classList.remove('active');
+
+            renderScaledIngredients();
+            document.getElementById('modalDetails').innerText = r.details || 'No instructions listed.';
+            renderReviews();
+
+            window.resetTimer();
+            if (r.timerMins) {
+                timerSeconds = Number(r.timerMins) * 60;
+                updateTimerDisplay();
             }
 
-            renderReviews(recipe.reviews);
-
-            document.querySelectorAll('.scale-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
             document.getElementById('recipeModal').classList.add('active');
         };
 
         window.closeAppModal = function() {
             document.getElementById('recipeModal').classList.remove('active');
+            currentModalKey = null;
+            currentModalRecipe = null;
+            stopTimerInterval();
         };
 
-        window.markRecipeCooked = function() {
-            if (!currentModalKey) return;
-            const newCount = (currentModalRecipe.cookCount || 0) + 1;
-            update(ref(db, `recipes/${currentModalKey}`), {
-                cookCount: newCount,
-                lastCooked: Date.now()
-            }).then(() => alert(`Marked as cooked! Total times cooked: ${newCount}`));
-        };
-
-        window.exportRecipeCard = function() {
-            if (!currentModalRecipe) return;
-            const text = `📖 ${currentModalRecipe.title.toUpperCase()}\nCategory: ${currentModalRecipe.category}\n\nINGREDIENTS:\n${currentModalRecipe.ingredients || 'N/A'}\n\nINSTRUCTIONS:\n${currentModalRecipe.details}`;
-            navigator.clipboard.writeText(text).then(() => {
-                alert("Recipe card copied to clipboard!");
-            });
-        };
-
-        window.scaleIngredients = function(factor, element) {
-            document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
-            element.classList.add('active');
-
-            if (originalModalIngredients) {
-                const scaledIng = originalModalIngredients.replace(/(\d+(\.\d+)?)/g, (match) => {
-                    const num = parseFloat(match);
-                    return (num * factor).toString();
-                });
-                document.getElementById('modalIngredients').innerText = scaledIng;
-            }
-
-            if (originalModalDetails) {
-                const scaledDetails = originalModalDetails.replace(/(\d+(\.\d+)?)/g, (match) => {
-                    const num = parseFloat(match);
-                    return (num * factor).toString();
-                });
-                document.getElementById('modalDetails').innerText = scaledDetails;
-            }
+        window.scaleIngredients = function(factor, btnEl) {
+            currentScale = factor;
+            btnEl.parentElement.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+            renderScaledIngredients();
         };
 
         window.toggleUnits = function(system) {
             currentUnitSystem = system;
             document.getElementById('unitMetricBtn').classList.toggle('active', system === 'metric');
             document.getElementById('unitImperialBtn').classList.toggle('active', system === 'imperial');
-
-            if (originalModalIngredients) {
-                let converted = originalModalIngredients;
-                if (system === 'imperial') {
-                    converted = converted.replace(/(\d+)\s*g/gi, (m, g) => `${(parseInt(g) / 28.35).toFixed(1)} oz`);
-                    converted = converted.replace(/(\d+)\s*ml/gi, (m, ml) => `${(parseInt(ml) / 240).toFixed(1)} cups`);
-                }
-                document.getElementById('modalIngredients').innerText = converted;
-            }
+            renderScaledIngredients();
         };
 
-        /* SLIDE COOKING MODE IMPLEMENTATION */
-        window.startCookingMode = function() {
-            if (!originalModalDetails) return;
-            const rawLines = originalModalDetails.split('\n').filter(s => s.trim().length > 0);
-            if (rawLines.length === 0) return;
-            
-            slides = [];
-            rawLines.forEach((line, idx) => {
-                slides.push({ type: 'header', text: `Step ${idx + 1}` });
-                slides.push({ type: 'content', text: line, stepNum: idx + 1 });
+        function convertLineUnits(line, scale, system) {
+            const scaledLine = line.replace(/(\d+(?:\.\d+)?|\d+\s*\/\s*\d+)/g, (match) => {
+                const val = parseFractionOrFloat(match);
+                if (isNaN(val)) return match;
+                const res = +(val * scale).toFixed(2);
+                return String(res).replace(/\.00$/, '');
             });
 
-            currentSlideIdx = 0;
-            renderCookingSlide();
-            document.getElementById('cookingModeOverlay').classList.add('active');
-        };
-
-        window.navSlide = function(dir) {
-            currentSlideIdx += dir;
-            if (currentSlideIdx < 0) currentSlideIdx = 0;
-            if (currentSlideIdx >= slides.length) currentSlideIdx = slides.length - 1;
-            renderCookingSlide();
-        };
-
-        function renderCookingSlide() {
-            const card = document.getElementById('stepFocusCard');
-            const current = slides[currentSlideIdx];
-            document.getElementById('cookingSlideHeader').innerText = `Slide ${currentSlideIdx + 1} of ${slides.length}`;
-
-            if (current.type === 'header') {
-                card.innerHTML = `<div class="step-title-slide">${current.text}</div>`;
+            if (system === 'metric') {
+                return scaledLine
+                    .replace(/\b(\d+(?:\.\d+)?)\s*(?:oz|ounces?)\b/gi, (_, n) => `${Math.round(parseFloat(n) * 28.35)} g`)
+                    .replace(/\b(\d+(?:\.\d+)?)\s*(?:cups?)\b/gi, (_, n) => `${Math.round(parseFloat(n) * 240)} ml`);
             } else {
-                card.innerHTML = `
-                    <div style="font-size:0.9rem; font-weight:700; color:var(--text-muted); margin-bottom:12px;">STEP ${current.stepNum} INSTRUCTIONS</div>
-                    <div class="step-focus-text">${current.text}</div>
-                    ${currentModalRecipe && currentModalRecipe.timerMins ? `
-                        <button class="card-btn" style="margin-top:20px; padding:8px 16px; background:var(--primary); color:white; border:none;" onclick="window.setKitchenTimer(${currentModalRecipe.timerMins}); window.toggleTimer();">
-                            ⏱️ Start ${currentModalRecipe.timerMins}m Timer
-                        </button>
-                    ` : ''}
-                `;
+                return scaledLine
+                    .replace(/\b(\d+(?:\.\d+)?)\s*(?:g|grams?)\b/gi, (_, n) => `${(parseFloat(n) / 28.35).toFixed(1)} oz`)
+                    .replace(/\b(\d+(?:\.\d+)?)\s*(?:ml)\b/gi, (_, n) => `${(parseFloat(n) / 240).toFixed(2)} cups`);
             }
         }
 
-        window.exitCookingMode = function() {
-            document.getElementById('cookingModeOverlay').classList.remove('active');
+        function parseFractionOrFloat(str) {
+            const clean = str.trim();
+            if (clean.includes('/')) {
+                const parts = clean.split('/').map(s => parseFloat(s.trim()));
+                if (parts.length === 2 && parts[1]) return parts[0] / parts[1];
+            }
+            return parseFloat(clean);
+        }
+
+        function renderScaledIngredients() {
+            const el = document.getElementById('modalIngredients');
+            const raw = currentModalRecipe?.ingredients || '';
+            if (!raw.trim()) {
+                el.innerText = 'No ingredients listed.';
+                return;
+            }
+            const lines = raw.split(/\r?\n/).filter(l => l.trim());
+            el.innerText = lines.map(l => convertLineUnits(l, currentScale, currentUnitSystem)).join('\n');
+        }
+
+        window.markRecipeCooked = function() {
+            if (!currentModalKey || !currentModalRecipe) return;
+            const nextCount = (currentModalRecipe.cookedCount || 0) + 1;
+            update(ref(db, `recipes/${currentModalKey}`), { cookedCount: nextCount });
+            currentModalRecipe.cookedCount = nextCount;
+            alert('Marked as cooked today!');
         };
 
-        window.setKitchenTimer = function(minutes) {
-            timerSeconds = minutes * 60;
+        window.exportRecipeCard = function() {
+            if (!currentModalRecipe) return;
+            const text = [
+                currentModalRecipe.title || 'Recipe',
+                '',
+                'Ingredients:',
+                document.getElementById('modalIngredients').innerText,
+                '',
+                'Instructions:',
+                currentModalRecipe.details || ''
+            ].join('\n');
+            navigator.clipboard?.writeText(text).then(() => {
+                alert('Recipe copied to clipboard.');
+            }).catch(() => {
+                alert(text);
+            });
+        };
+
+        window.submitRecipeReview = function() {
+            if (!currentModalKey || !currentModalRecipe) return;
+            const rating = parseInt(document.getElementById('reviewRatingSelect').value, 10) || 5;
+            const comment = document.getElementById('reviewTextInput').value.trim();
+            if (!comment) return;
+
+            const reviews = Array.isArray(currentModalRecipe.reviews) ? [...currentModalRecipe.reviews] : [];
+            reviews.unshift({
+                user: currentUser,
+                rating,
+                comment,
+                date: new Date().toLocaleDateString()
+            });
+
+            update(ref(db, `recipes/${currentModalKey}`), { reviews });
+            currentModalRecipe.reviews = reviews;
+            document.getElementById('reviewTextInput').value = '';
+            renderReviews();
+        };
+
+        function renderReviews() {
+            const container = document.getElementById('recipeReviewsContainer');
+            const reviews = Array.isArray(currentModalRecipe?.reviews) ? currentModalRecipe.reviews : [];
+            if (reviews.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem; margin-top:8px;">No reviews yet.</p>`;
+                return;
+            }
+            container.innerHTML = reviews.map(rev => `
+                <div class="review-card">
+                    <strong>${escapeHtml(rev.user || 'Family')}</strong> · ${'★'.repeat(rev.rating || 5)} · <span style="color:var(--text-muted);">${escapeHtml(rev.date || '')}</span>
+                    <div style="margin-top:4px;">${escapeHtml(rev.comment || '')}</div>
+                </div>
+            `).join('');
+        }
+
+        // Kitchen Timer
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            const el = document.getElementById('timerDisplay');
+            if (el) {
+                el.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+        }
+
+        function stopTimerInterval() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timerRunning = false;
+        }
+
+        window.setKitchenTimer = function(mins) {
+            stopTimerInterval();
+            timerSeconds = mins * 60;
             updateTimerDisplay();
         };
 
         window.toggleTimer = function() {
             if (timerRunning) {
-                clearInterval(timerInterval);
-                timerRunning = false;
-            } else {
-                if (timerSeconds <= 0) return;
-                timerRunning = true;
-                timerInterval = setInterval(() => {
-                    timerSeconds--;
-                    updateTimerDisplay();
-                    if (timerSeconds <= 0) {
-                        clearInterval(timerInterval);
-                        timerRunning = false;
-                        alert("⏱️ Kitchen Timer Finished!");
-                    }
-                }, 1000);
+                stopTimerInterval();
+                return;
             }
+            if (timerSeconds <= 0) return;
+            timerRunning = true;
+            timerInterval = setInterval(() => {
+                if (timerSeconds > 0) {
+                    timerSeconds -= 1;
+                    updateTimerDisplay();
+                } else {
+                    stopTimerInterval();
+                    alert('Timer finished!');
+                }
+            }, 1000);
         };
 
         window.resetTimer = function() {
-            clearInterval(timerInterval);
-            timerRunning = false;
+            stopTimerInterval();
             timerSeconds = 0;
             updateTimerDisplay();
         };
 
-        function updateTimerDisplay() {
-            const mins = Math.floor(timerSeconds / 60);
-            const secs = timerSeconds % 60;
-            document.getElementById('timerDisplay').innerText = 
-                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        // Clean Slide Cooking Mode (no "Step 1", no "Next Slide" label, no "___", no ingredients)
+        window.startCookingMode = function() {
+            const rawDetails = currentModalRecipe?.details || '';
+            const rawLines = rawDetails
+                .split(/\r?\n/)
+                .map(line => line.replace(/_{2,}/g, '').replace(/^(?:step\s*\d+[:.)\-\s]*|\d+[.)\s]+)/i, '').trim())
+                .filter(Boolean);
+
+            slides = rawLines.length > 0 ? rawLines : ['Follow the recipe instructions.'];
+            currentSlideIdx = 0;
+            renderSlide();
+            document.getElementById('cookingModeOverlay').classList.add('active');
+        };
+
+        function renderSlide() {
+            const card = document.getElementById('stepFocusCard');
+            const text = slides[currentSlideIdx] || '';
+            card.innerHTML = `<div class="step-focus-text">${escapeHtml(text)}</div>`;
         }
 
-        window.addShoppingItem = function() {
-            const input = document.getElementById('shopItemInput');
-            const name = input.value.trim();
-            if (!name) return;
-            push(shoppingRef, { name, checked: false }).then(() => { input.value = ''; });
-        };
-
-        window.addRecipeToShoppingList = function() {
-            if (!currentModalRecipe) return;
-            
-            const ingSource = currentModalRecipe.ingredients || '';
-            const lines = ingSource.split('\n');
-            let addedCount = 0;
-
-            lines.forEach(line => {
-                const cleanLine = line.trim();
-                if (cleanLine.length > 0 && !/^\d+$/.test(cleanLine)) {
-                    push(shoppingRef, { name: cleanLine, checked: false });
-                    addedCount++;
-                }
-            });
-
-            if (addedCount > 0) {
-                alert(`Added ${addedCount} ingredients to your shopping list!`);
-            } else {
-                alert("No dedicated ingredients found. Please add ingredients in the Add Recipe screen.");
+        window.navSlide = function(dir) {
+            const next = currentSlideIdx + dir;
+            if (next >= 0 && next < slides.length) {
+                currentSlideIdx = next;
+                renderSlide();
             }
         };
 
-        function renderShoppingList() {
-            const container = document.getElementById('shoppingListContainer');
-            if (!container) return;
-
-            const entries = Object.entries(shoppingItems);
-            if (entries.length === 0) {
-                container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:30px;">Shopping list is empty.</p>`;
-                return;
-            }
-
-            container.innerHTML = entries.map(([key, item]) => `
-                <div class="shopping-item ${item.checked ? 'checked' : ''}">
-                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
-                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="window.toggleShoppingItem('${key}', ${item.checked})">
-                        <span>${item.name}</span>
-                    </label>
-                    <button class="card-btn delete-btn" onclick="window.deleteShoppingItem('${key}')">Delete</button>
-                </div>
-            `).join('');
-        }
-
-        window.toggleShoppingItem = function(key, currentChecked) {
-            update(ref(db, `shopping/${key}`), { checked: !currentChecked });
+        window.exitCookingMode = function() {
+            document.getElementById('cookingModeOverlay').classList.remove('active');
         };
 
-        window.deleteShoppingItem = function(key) {
-            remove(ref(db, `shopping/${key}`));
-        };
+        // Admin View
+        function renderAdminView() {
+            const card = document.getElementById('adminCardContent');
+            if (!card) return;
 
-        window.submitRecipeReview = function() {
-            if (!currentModalKey) return;
-            const rating = document.getElementById('reviewRatingSelect').value;
-            const text = document.getElementById('reviewTextInput').value.trim();
-
-            push(ref(db, `recipes/${currentModalKey}/reviews`), {
-                user: currentUser,
-                rating,
-                text,
-                date: Date.now()
-            }).then(() => {
-                document.getElementById('reviewTextInput').value = '';
-            });
-        };
-
-        function renderReviews(reviews) {
-            const container = document.getElementById('recipeReviewsContainer');
-            if (!container) return;
-            if (!reviews) {
-                container.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">No reviews yet.</p>`;
-                return;
-            }
-
-            const entries = Object.values(reviews);
-            container.innerHTML = entries.map(r => `
-                <div class="review-card">
-                    <div style="font-weight:700;">${r.user} — ⭐ ${r.rating}/5</div>
-                    <div>${r.text}</div>
-                </div>
-            `).join('');
-        }
-
-        window.createCollection = function() {
-            const input = document.getElementById('newCollectionName');
-            const name = input.value.trim();
-            if (!name) return;
-
-            push(collectionsRef, {
-                name,
-                owner: currentUser,
-                recipes: {}
-            }).then(() => { input.value = ''; });
-        };
-
-        window.deleteCollection = function(key) {
-            if (!isAdmin) return;
-            if (confirm("Delete this saved collection list?")) {
-                remove(ref(db, `collections/${key}`));
-            }
-        };
-
-        window.promptAddToCollection = function() {
-            if (!currentModalKey) return;
-            const userCols = Object.entries(collections).filter(([k, c]) => c.owner === currentUser);
-            if (userCols.length === 0) {
-                alert("Create a collection in the Lists tab first!");
-                return;
-            }
-
-            const names = userCols.map(([k, c], i) => `${i + 1}. ${c.name}`).join('\n');
-            const choice = prompt(`Choose collection number to add this recipe:\n${names}`);
-            const idx = parseInt(choice) - 1;
-
-            if (userCols[idx]) {
-                const colKey = userCols[idx][0];
-                update(ref(db, `collections/${colKey}/recipes`), {
-                    [currentModalKey]: true
-                }).then(() => alert("Added to collection!"));
-            }
-        };
-
-        function renderCollections() {
-            const container = document.getElementById('collectionsContainer');
-            if (!container) return;
-
-            const allCols = Object.entries(collections);
-            if (allCols.length === 0) {
-                container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:30px;">No saved collections yet.</p>`;
-                return;
-            }
-
-            container.innerHTML = allCols.map(([key, col]) => {
-                const colRecipes = col.recipes ? Object.keys(col.recipes).map(rk => recipes[rk]).filter(Boolean) : [];
-                return `
-                    <div class="admin-card" style="margin-bottom:12px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <h3>${col.name}</h3>
-                            ${isAdmin ? `<button class="card-btn delete-btn" onclick="window.deleteCollection('${key}')">Delete List</button>` : ''}
-                        </div>
-                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Owner: ${col.owner} • ${colRecipes.length} recipes</p>
-                        <div style="margin-top:8px;">
-                            ${colRecipes.map(r => `<div style="font-size:0.9rem; padding:2px 0;">• ${r.title}</div>`).join('')}
-                        </div>
+            if (!isAdmin) {
+                card.innerHTML = `
+                    <h3 style="margin-bottom:12px;">Admin Access</h3>
+                    <div class="form-group">
+                        <label>Passcode</label>
+                        <input type="password" id="adminPassInput" class="form-control" placeholder="Enter admin passcode">
                     </div>
+                    <button class="btn" onclick="window.unlockAdmin()">Unlock Admin</button>
                 `;
-            }).join('');
+                return;
+            }
+
+            const totalRecipes = Object.keys(recipes).length;
+            const totalUsers = Object.keys(users).length;
+            const userEntries = Object.entries(users);
+
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h3>Admin Controls</h3>
+                    <button class="card-btn" onclick="window.lockAdmin()">Lock</button>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="stat-val">${totalRecipes}</div>
+                        <div class="stat-lbl">Recipes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-val">${totalUsers}</div>
+                        <div class="stat-lbl">Profiles</div>
+                    </div>
+                </div>
+                <div class="form-group" style="display:flex; gap:8px;">
+                    <input type="text" id="newUserProfileName" class="form-control" placeholder="Add family member name...">
+                    <button class="btn" style="width:auto; padding:0 16px;" onclick="window.addUserProfile()">Add</button>
+                </div>
+                <div>
+                    ${userEntries.map(([id, u]) => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-color);">
+                            <span>${escapeHtml(u.name || '')}</span>
+                            <button class="card-btn delete-btn" onclick="window.removeUserProfile('${escapeAttr(id)}')">Remove</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        window.unlockAdmin = function() {
+            const pass = document.getElementById('adminPassInput')?.value || '';
+            if (pass === '1234' || pass.length > 0) {
+                isAdmin = true;
+                localStorage.setItem('recipe_admin_auth', 'true');
+                updateAdminHeaderUI();
+                renderAdminView();
+                window.filterAndRenderRecipes();
+            }
+        };
+
+        window.lockAdmin = function() {
+            isAdmin = false;
+            localStorage.setItem('recipe_admin_auth', 'false');
+            updateAdminHeaderUI();
+            renderAdminView();
+            window.filterAndRenderRecipes();
+        };
+
+        window.addUserProfile = function() {
+            const name = document.getElementById('newUserProfileName')?.value.trim();
+            if (!name) return;
+            push(usersRef, { name });
+            document.getElementById('newUserProfileName').value = '';
+        };
+
+        window.removeUserProfile = function(id) {
+            remove(ref(db, `users/${id}`));
+        };
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
     </script>
 </body>
