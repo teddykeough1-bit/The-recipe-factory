@@ -413,7 +413,6 @@
             text-transform: uppercase;
         }
 
-        /* Image Search Helper */
         .image-search-row {
             display: flex;
             gap: 8px;
@@ -442,7 +441,6 @@
             border-color: var(--primary);
         }
 
-        /* Grocery List */
         .grocery-section-title {
             font-size: 0.85rem;
             font-weight: 700;
@@ -873,12 +871,7 @@
         // Regular admin password (also accepts any active single-time passcode)
         const ADMIN_PASSCODE = 'FOOD';
 
-        // ============================================================
-        // GOOGLE IMAGE SEARCH (SERPAPI) API KEY / PROXY CONFIGURATION
-        // Recommended: set SERPAPI_PROXY_URL to your backend/Worker URL
-        // so your SerpApi key stays hidden. For local testing only, set
-        // SERPAPI_DIRECT_KEY.
-        // ============================================================
+        // SerpApi Google Images config (proxy URL recommended; direct key for local tests only)
         const SERPAPI_PROXY_URL = '';
         const SERPAPI_DIRECT_KEY = '';
 
@@ -909,6 +902,11 @@
 
         let slides = [];
         let currentSlideIdx = 0;
+
+        function handleDbError(context, err) {
+            console.error(context, err);
+            alert(`${context}: ${err?.message || 'Permission or network error'}`);
+        }
 
         onValue(recipesRef, (snapshot) => {
             recipes = snapshot.val() || {};
@@ -1069,18 +1067,17 @@
             const idx = favs.indexOf(currentUser);
             if (idx >= 0) favs.splice(idx, 1);
             else favs.push(currentUser);
-            update(ref(db, `recipes/${key}`), { favorites: favs });
+            update(ref(db, `recipes/${key}`), { favorites: favs }).catch(err => handleDbError('Favorite update failed', err));
         };
 
         window.deleteRecipe = function(key) {
             if (!isAdmin) return;
             if (confirm('Delete this recipe?')) {
-                remove(ref(db, `recipes/${key}`));
+                remove(ref(db, `recipes/${key}`)).catch(err => handleDbError('Delete failed', err));
                 if (currentModalKey === key) window.closeAppModal();
             }
         };
 
-        // SerpApi Image Search Helper
         window.searchRecipeImages = async function() {
             const title = document.getElementById('upTitle')?.value.trim();
             const currentUrl = document.getElementById('upImage')?.value.trim();
@@ -1106,6 +1103,7 @@
                 if (SERPAPI_PROXY_URL) {
                     const sep = SERPAPI_PROXY_URL.includes('?') ? '&' : '?';
                     const res = await fetch(`${SERPAPI_PROXY_URL}${sep}q=${encodeURIComponent(query)}`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
                     const data = await res.json();
                     urls = Array.isArray(data.images)
                         ? data.images
@@ -1113,6 +1111,7 @@
                 } else {
                     const endpoint = `https://serpapi.com/search.json?engine=google_images&q=${encodeURIComponent(query)}&api_key=${encodeURIComponent(SERPAPI_DIRECT_KEY)}`;
                     const res = await fetch(endpoint);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
                     const data = await res.json();
                     urls = (data.images_results || []).map(i => i.thumbnail || i.original);
                 }
@@ -1130,7 +1129,7 @@
                     </div>
                 `).join('');
             } catch (err) {
-                statusEl.innerText = 'Image search failed: ' + (err.message || 'Network error');
+                statusEl.innerText = 'Image search failed (direct SerpApi calls often need a proxy due to CORS): ' + (err.message || 'Network error');
             }
         };
 
@@ -1183,12 +1182,9 @@
                 document.getElementById('tagGF').checked = false;
                 document.getElementById('tagQuick').checked = false;
                 window.switchView('browse', document.querySelectorAll('nav .nav-item')[0]);
-            }).catch((err) => {
-                alert('Could not save recipe: ' + (err.message || 'Database error'));
-            });
+            }).catch((err) => handleDbError('Could not save recipe', err));
         };
 
-        // Grocery List Functions
         function categorizeGroceryItem(text) {
             const lower = text.toLowerCase();
             if (/(milk|butter|cream|cheese|yogurt|egg|eggs)/.test(lower)) return 'Dairy & Eggs';
@@ -1234,10 +1230,8 @@
                     const [id, item] = existing;
                     const nextQty = +((item.qty || 0) + parsed.qty).toFixed(2);
                     const nextLabel = `${nextQty} ${item.unit} ${item.name}`.trim();
-                    update(ref(db, `groceryList/${id}`), {
-                        qty: nextQty,
-                        label: nextLabel
-                    });
+                    update(ref(db, `groceryList/${id}`), { qty: nextQty, label: nextLabel })
+                        .catch(err => handleDbError('Grocery merge failed', err));
                 } else {
                     push(groceryRef, {
                         label: line,
@@ -1250,7 +1244,7 @@
                         checked: false,
                         addedBy: currentUser,
                         createdAt: Date.now()
-                    });
+                    }).catch(err => handleDbError('Grocery add failed', err));
                 }
             });
 
@@ -1272,27 +1266,32 @@
                 checked: false,
                 addedBy: currentUser,
                 createdAt: Date.now()
-            });
-            input.value = '';
+            }).then(() => {
+                input.value = '';
+            }).catch(err => handleDbError('Could not add item', err));
         };
 
         window.toggleGroceryItem = function(id, checked) {
-            update(ref(db, `groceryList/${id}`), { checked: !!checked });
+            update(ref(db, `groceryList/${id}`), { checked: !!checked })
+                .catch(err => handleDbError('Grocery update failed', err));
         };
 
         window.removeGroceryItem = function(id) {
-            remove(ref(db, `groceryList/${id}`));
+            remove(ref(db, `groceryList/${id}`))
+                .catch(err => handleDbError('Remove failed', err));
         };
 
         window.clearCheckedGrocery = function() {
             Object.entries(groceryItems).forEach(([id, item]) => {
-                if (item && item.checked) remove(ref(db, `groceryList/${id}`));
+                if (item && item.checked) {
+                    remove(ref(db, `groceryList/${id}`)).catch(err => handleDbError('Clear failed', err));
+                }
             });
         };
 
         window.clearAllGrocery = function() {
             if (!confirm('Clear the entire grocery list?')) return;
-            set(groceryRef, null);
+            set(groceryRef, null).catch(err => handleDbError('Clear all failed', err));
         };
 
         window.copyGroceryList = function() {
@@ -1337,7 +1336,6 @@
                 `).join('');
         }
 
-        // Recipe Modal
         window.openRecipeModal = function(key) {
             const r = recipes[key];
             if (!r) return;
@@ -1453,9 +1451,12 @@
         window.markRecipeCooked = function() {
             if (!currentModalKey || !currentModalRecipe) return;
             const nextCount = (currentModalRecipe.cookedCount || 0) + 1;
-            update(ref(db, `recipes/${currentModalKey}`), { cookedCount: nextCount });
-            currentModalRecipe.cookedCount = nextCount;
-            alert('Marked as cooked today!');
+            update(ref(db, `recipes/${currentModalKey}`), { cookedCount: nextCount })
+                .then(() => {
+                    currentModalRecipe.cookedCount = nextCount;
+                    alert('Marked as cooked today!');
+                })
+                .catch(err => handleDbError('Update failed', err));
         };
 
         window.exportRecipeCard = function() {
@@ -1490,10 +1491,11 @@
                 date: new Date().toLocaleDateString()
             });
 
-            update(ref(db, `recipes/${currentModalKey}`), { reviews });
-            currentModalRecipe.reviews = reviews;
-            document.getElementById('reviewTextInput').value = '';
-            renderReviews();
+            update(ref(db, `recipes/${currentModalKey}`), { reviews }).then(() => {
+                currentModalRecipe.reviews = reviews;
+                document.getElementById('reviewTextInput').value = '';
+                renderReviews();
+            }).catch(err => handleDbError('Review failed', err));
         };
 
         function renderReviews() {
@@ -1511,7 +1513,6 @@
             `).join('');
         }
 
-        // Kitchen Timer
         function updateTimerDisplay() {
             const mins = Math.floor(timerSeconds / 60);
             const secs = timerSeconds % 60;
@@ -1557,7 +1558,6 @@
             updateTimerDisplay();
         };
 
-        // Cooking Mode
         window.startCookingMode = function() {
             const rawDetails = currentModalRecipe?.details || '';
             const rawLines = rawDetails
@@ -1593,7 +1593,6 @@
             document.getElementById('cookingModeOverlay').classList.remove('active');
         };
 
-        // Admin View: accepts ADMIN_PASSCODE ("FOOD") OR active single-time passcode (burned on use)
         function renderAdminView() {
             const card = document.getElementById('adminCardContent');
             if (!card) return;
@@ -1674,12 +1673,12 @@
                 createdBy: currentUser
             }).then(() => {
                 alert(`Single-time admin passcode created: ${code}`);
-            });
+            }).catch(err => handleDbError('Could not create code', err));
         };
 
         window.revokeOneTimePasscode = function() {
             if (!isAdmin) return;
-            remove(adminPasscodeRef);
+            remove(adminPasscodeRef).catch(err => handleDbError('Could not revoke code', err));
         };
 
         window.unlockAdmin = function() {
@@ -1689,7 +1688,7 @@
                 return;
             }
             if (oneTimeAdminPasscode && oneTimeAdminPasscode.code && pass === oneTimeAdminPasscode.code) {
-                remove(adminPasscodeRef);
+                remove(adminPasscodeRef).catch(err => handleDbError('Code burn failed', err));
                 isAdmin = true;
             } else if (pass === ADMIN_PASSCODE) {
                 isAdmin = true;
@@ -1714,12 +1713,13 @@
         window.addUserProfile = function() {
             const name = document.getElementById('newUserProfileName')?.value.trim();
             if (!name) return;
-            push(usersRef, { name });
-            document.getElementById('newUserProfileName').value = '';
+            push(usersRef, { name }).then(() => {
+                document.getElementById('newUserProfileName').value = '';
+            }).catch(err => handleDbError('Could not add profile', err));
         };
 
         window.removeUserProfile = function(id) {
-            remove(ref(db, `users/${id}`));
+            remove(ref(db, `users/${id}`)).catch(err => handleDbError('Could not remove profile', err));
         };
 
         function sanitizeUrl(url) {
