@@ -35,6 +35,16 @@
             position: relative;
         }
 
+        #bootErrorBanner {
+            display: none;
+            background: #B71C1C;
+            color: #fff;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 200000;
+        }
+
         header {
             background-color: var(--primary);
             color: white;
@@ -490,7 +500,6 @@
             letter-spacing: 1px;
         }
 
-        /* HARD-FORCED FULLSCREEN MODAL */
         .app-modal-overlay {
             display: none !important;
             position: fixed !important;
@@ -581,7 +590,6 @@
             margin: 8px 0;
         }
 
-        /* CLEAN SLIDE COOKING MODE */
         .cooking-mode-overlay {
             display: none;
             position: fixed;
@@ -636,6 +644,7 @@
     </style>
 </head>
 <body>
+    <div id="bootErrorBanner"></div>
 
     <header>
         <div class="header-left">
@@ -648,7 +657,6 @@
     </header>
 
     <div class="main-container">
-
         <!-- BROWSE VIEW -->
         <div id="view-browse" class="view-content active">
             <input type="text" id="searchInput" class="search-bar" placeholder="Search recipes or ingredients..." oninput="window.filterAndRenderRecipes()">
@@ -742,7 +750,6 @@
         <div id="view-admin" class="view-content">
             <div class="admin-card" id="adminCardContent"></div>
         </div>
-
     </div>
 
     <!-- FORCED FULLSCREEN IN-APP MODAL -->
@@ -763,7 +770,6 @@
                     <button class="card-btn" onclick="window.exportRecipeCard()">📋 Export Card</button>
                 </div>
 
-                <!-- Scaler & Unit Converter Utility -->
                 <div class="utility-box">
                     <div class="utility-title">Scale Portion &amp; Units</div>
                     <div class="scale-btns" style="margin-bottom:8px;">
@@ -778,7 +784,6 @@
                     </div>
                 </div>
 
-                <!-- Kitchen Timer -->
                 <div class="utility-box">
                     <div class="utility-title">Kitchen Timer</div>
                     <div class="timer-preset-btns">
@@ -800,7 +805,6 @@
                 <div class="section-label-header">Step-by-Step Instructions</div>
                 <div id="modalDetails" class="recipe-details" style="font-size: 1rem; color: #333;">Steps...</div>
 
-                <!-- Reviews & Ratings Section -->
                 <div style="margin-top:32px; border-top:1px solid var(--border-color); padding-top:20px;">
                     <h4>Family Reviews &amp; Ratings</h4>
                     <div class="form-group" style="margin-top:8px;">
@@ -854,6 +858,21 @@
         </button>
     </nav>
 
+    <script>
+        function showBootError(msg) {
+            const banner = document.getElementById('bootErrorBanner');
+            if (!banner) return;
+            banner.style.display = 'block';
+            banner.textContent = msg;
+        }
+        window.addEventListener('error', (e) => {
+            showBootError(`App error: ${e.message || 'Unknown script error'}`);
+        });
+        window.addEventListener('unhandledrejection', (e) => {
+            showBootError(`Async error: ${e.reason?.message || e.reason || 'Promise rejected'}`);
+        });
+    </script>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, push, onValue, update, remove, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -875,6 +894,15 @@
         const SERPAPI_PROXY_URL = '';
         const SERPAPI_DIRECT_KEY = '';
 
+        const storage = {
+            get(key) {
+                try { return localStorage.getItem(key); } catch (_) { return null; }
+            },
+            set(key, val) {
+                try { localStorage.setItem(key, val); } catch (_) {}
+            }
+        };
+
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const recipesRef = ref(db, 'recipes');
@@ -888,8 +916,8 @@
         let oneTimeAdminPasscode = null;
 
         let currentFilter = 'all';
-        let isAdmin = localStorage.getItem('recipe_admin_auth') === 'true';
-        let currentUser = localStorage.getItem('recipe_current_user') || 'Guest';
+        let isAdmin = storage.get('recipe_admin_auth') === 'true';
+        let currentUser = storage.get('recipe_current_user') || 'Guest';
 
         let currentModalKey = null;
         let currentModalRecipe = null;
@@ -908,8 +936,19 @@
             alert(`${context}: ${err?.message || 'Permission or network error'}`);
         }
 
-        onValue(recipesRef, (snapshot) => {
-            recipes = snapshot.val() || {};
+        function onDbValue(dbRef, label, onData) {
+            return onValue(
+                dbRef,
+                (snapshot) => onData(snapshot.val() || null),
+                (err) => {
+                    console.error(`Firebase read failed (${label})`, err);
+                    showBootError(`Firebase ${label} error: ${err?.message || 'Permission denied'}`);
+                }
+            );
+        }
+
+        onDbValue(recipesRef, 'recipes', (val) => {
+            recipes = val || {};
             window.filterAndRenderRecipes();
             if (currentModalKey && recipes[currentModalKey]) {
                 currentModalRecipe = recipes[currentModalKey];
@@ -917,27 +956,29 @@
             }
         });
 
-        onValue(usersRef, (snapshot) => {
-            users = snapshot.val() || {};
+        onDbValue(usersRef, 'users', (val) => {
+            users = val || {};
             renderHeaderUserDropdown();
             if (document.getElementById('view-admin').classList.contains('active')) {
                 renderAdminView();
             }
         });
 
-        onValue(groceryRef, (snapshot) => {
-            groceryItems = snapshot.val() || {};
+        onDbValue(groceryRef, 'groceryList', (val) => {
+            groceryItems = val || {};
             renderGroceryView();
         });
 
-        onValue(adminPasscodeRef, (snapshot) => {
-            oneTimeAdminPasscode = snapshot.val() || null;
+        onDbValue(adminPasscodeRef, 'adminOneTimePasscode', (val) => {
+            oneTimeAdminPasscode = val || null;
             if (document.getElementById('view-admin').classList.contains('active')) {
                 renderAdminView();
             }
         });
 
         updateAdminHeaderUI();
+        renderHeaderUserDropdown();
+        window.filterAndRenderRecipes();
 
         function updateAdminHeaderUI() {
             const btn = document.getElementById('adminHeaderBtn');
@@ -957,7 +998,7 @@
             const userList = ['Guest', ...Object.values(users).map(u => u && u.name).filter(Boolean)];
             if (!userList.includes(currentUser)) {
                 currentUser = 'Guest';
-                localStorage.setItem('recipe_current_user', 'Guest');
+                storage.set('recipe_current_user', 'Guest');
             }
             select.innerHTML = userList.map(name =>
                 `<option value="${escapeAttr(name)}" ${name === currentUser ? 'selected' : ''}>Logged in as: ${escapeHtml(name)}</option>`
@@ -966,7 +1007,7 @@
 
         window.selectHeaderAccount = function(name) {
             currentUser = name;
-            localStorage.setItem('recipe_current_user', name);
+            storage.set('recipe_current_user', name);
             window.filterAndRenderRecipes();
         };
 
@@ -1067,13 +1108,15 @@
             const idx = favs.indexOf(currentUser);
             if (idx >= 0) favs.splice(idx, 1);
             else favs.push(currentUser);
-            update(ref(db, `recipes/${key}`), { favorites: favs }).catch(err => handleDbError('Favorite update failed', err));
+            update(ref(db, `recipes/${key}`), { favorites: favs })
+                .catch(err => handleDbError('Favorite update failed', err));
         };
 
         window.deleteRecipe = function(key) {
             if (!isAdmin) return;
             if (confirm('Delete this recipe?')) {
-                remove(ref(db, `recipes/${key}`)).catch(err => handleDbError('Delete failed', err));
+                remove(ref(db, `recipes/${key}`))
+                    .catch(err => handleDbError('Delete failed', err));
                 if (currentModalKey === key) window.closeAppModal();
             }
         };
@@ -1696,7 +1739,7 @@
                 alert('Incorrect admin password or code.');
                 return;
             }
-            localStorage.setItem('recipe_admin_auth', 'true');
+            storage.set('recipe_admin_auth', 'true');
             updateAdminHeaderUI();
             renderAdminView();
             window.filterAndRenderRecipes();
@@ -1704,7 +1747,7 @@
 
         window.lockAdmin = function() {
             isAdmin = false;
-            localStorage.setItem('recipe_admin_auth', 'false');
+            storage.set('recipe_admin_auth', 'false');
             updateAdminHeaderUI();
             renderAdminView();
             window.filterAndRenderRecipes();
