@@ -870,10 +870,15 @@
             appId: "1:399882784864:web:687cc4440ee53e00d8b305"
         };
 
-        // Regular FOOD passcode (accepted as a fallback for Admin, never displayed in UI)
-        const FOOD_PASSCODE = '1234';
+        // Regular admin password (also accepts any active single-time passcode)
+        const ADMIN_PASSCODE = 'FOOD';
 
-        // Optional: point this to your own proxy/Worker that calls SerpApi so your key stays server-side.
+        // ============================================================
+        // GOOGLE IMAGE SEARCH (SERPAPI) API KEY / PROXY CONFIGURATION
+        // Recommended: set SERPAPI_PROXY_URL to your backend/Worker URL
+        // so your SerpApi key stays hidden. For local testing only, set
+        // SERPAPI_DIRECT_KEY.
+        // ============================================================
         const SERPAPI_PROXY_URL = '';
         const SERPAPI_DIRECT_KEY = '';
 
@@ -1089,7 +1094,7 @@
             }
 
             if (!SERPAPI_PROXY_URL && !SERPAPI_DIRECT_KEY) {
-                statusEl.innerText = 'Configure SERPAPI_PROXY_URL (recommended) or SERPAPI_DIRECT_KEY in the script to search Google Images.';
+                statusEl.innerText = 'Add your SerpApi proxy URL (SERPAPI_PROXY_URL) or key (SERPAPI_DIRECT_KEY) in the script to search photos.';
                 return;
             }
 
@@ -1438,3 +1443,309 @@
             const el = document.getElementById('modalIngredients');
             const raw = currentModalRecipe?.ingredients || '';
             if (!raw.trim()) {
+                el.innerText = 'No ingredients listed.';
+                return;
+            }
+            const lines = raw.split(/\r?\n/).filter(l => l.trim());
+            el.innerText = lines.map(l => convertLineUnits(l, currentScale, currentUnitSystem)).join('\n');
+        }
+
+        window.markRecipeCooked = function() {
+            if (!currentModalKey || !currentModalRecipe) return;
+            const nextCount = (currentModalRecipe.cookedCount || 0) + 1;
+            update(ref(db, `recipes/${currentModalKey}`), { cookedCount: nextCount });
+            currentModalRecipe.cookedCount = nextCount;
+            alert('Marked as cooked today!');
+        };
+
+        window.exportRecipeCard = function() {
+            if (!currentModalRecipe) return;
+            const text = [
+                currentModalRecipe.title || 'Recipe',
+                '',
+                'Ingredients:',
+                document.getElementById('modalIngredients').innerText,
+                '',
+                'Instructions:',
+                currentModalRecipe.details || ''
+            ].join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => alert('Recipe copied to clipboard.')).catch(() => alert(text));
+            } else {
+                alert(text);
+            }
+        };
+
+        window.submitRecipeReview = function() {
+            if (!currentModalKey || !currentModalRecipe) return;
+            const rating = parseInt(document.getElementById('reviewRatingSelect').value, 10) || 5;
+            const comment = document.getElementById('reviewTextInput').value.trim();
+            if (!comment) return;
+
+            const reviews = Array.isArray(currentModalRecipe.reviews) ? [...currentModalRecipe.reviews] : [];
+            reviews.unshift({
+                user: currentUser,
+                rating,
+                comment,
+                date: new Date().toLocaleDateString()
+            });
+
+            update(ref(db, `recipes/${currentModalKey}`), { reviews });
+            currentModalRecipe.reviews = reviews;
+            document.getElementById('reviewTextInput').value = '';
+            renderReviews();
+        };
+
+        function renderReviews() {
+            const container = document.getElementById('recipeReviewsContainer');
+            const reviews = Array.isArray(currentModalRecipe?.reviews) ? currentModalRecipe.reviews : [];
+            if (reviews.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem; margin-top:8px;">No reviews yet.</p>`;
+                return;
+            }
+            container.innerHTML = reviews.map(rev => `
+                <div class="review-card">
+                    <strong>${escapeHtml(rev.user || 'Family')}</strong> · ${'★'.repeat(rev.rating || 5)} · <span style="color:var(--text-muted);">${escapeHtml(rev.date || '')}</span>
+                    <div style="margin-top:4px;">${escapeHtml(rev.comment || '')}</div>
+                </div>
+            `).join('');
+        }
+
+        // Kitchen Timer
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            const el = document.getElementById('timerDisplay');
+            if (el) el.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function stopTimerInterval() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timerRunning = false;
+        }
+
+        window.setKitchenTimer = function(mins) {
+            stopTimerInterval();
+            timerSeconds = mins * 60;
+            updateTimerDisplay();
+        };
+
+        window.toggleTimer = function() {
+            if (timerRunning) {
+                stopTimerInterval();
+                return;
+            }
+            if (timerSeconds <= 0) return;
+            timerRunning = true;
+            timerInterval = setInterval(() => {
+                if (timerSeconds > 0) {
+                    timerSeconds -= 1;
+                    updateTimerDisplay();
+                } else {
+                    stopTimerInterval();
+                    alert('Timer finished!');
+                }
+            }, 1000);
+        };
+
+        window.resetTimer = function() {
+            stopTimerInterval();
+            timerSeconds = 0;
+            updateTimerDisplay();
+        };
+
+        // Cooking Mode
+        window.startCookingMode = function() {
+            const rawDetails = currentModalRecipe?.details || '';
+            const rawLines = rawDetails
+                .split(/\r?\n/)
+                .map(line => line.replace(/_{2,}/g, '').replace(/^(?:step\s*\d+[:.)\-\s]*|\d+[.)\s]+)/i, '').trim())
+                .filter(Boolean);
+
+            slides = rawLines.length > 0 ? rawLines : ['Follow the recipe instructions.'];
+            currentSlideIdx = 0;
+            renderSlide();
+            document.getElementById('cookingModeOverlay').classList.add('active');
+        };
+
+        function renderSlide() {
+            const card = document.getElementById('stepFocusCard');
+            const text = slides[currentSlideIdx] || '';
+            card.innerHTML = `<div class="step-focus-text">${escapeHtml(text)}</div>`;
+            const prevBtn = document.getElementById('prevSlideBtn');
+            const nextBtn = document.getElementById('nextSlideBtn');
+            if (prevBtn) prevBtn.disabled = currentSlideIdx <= 0;
+            if (nextBtn) nextBtn.disabled = currentSlideIdx >= slides.length - 1;
+        }
+
+        window.navSlide = function(dir) {
+            const next = currentSlideIdx + dir;
+            if (next >= 0 && next < slides.length) {
+                currentSlideIdx = next;
+                renderSlide();
+            }
+        };
+
+        window.exitCookingMode = function() {
+            document.getElementById('cookingModeOverlay').classList.remove('active');
+        };
+
+        // Admin View: accepts ADMIN_PASSCODE ("FOOD") OR active single-time passcode (burned on use)
+        function renderAdminView() {
+            const card = document.getElementById('adminCardContent');
+            if (!card) return;
+
+            if (!isAdmin) {
+                card.innerHTML = `
+                    <h3 style="margin-bottom:12px;">Admin Access</h3>
+                    <div class="form-group">
+                        <label>Admin Password or One-Time Code</label>
+                        <input type="password" id="adminPassInput" class="form-control" placeholder="Enter admin password or code">
+                    </div>
+                    <button class="btn" onclick="window.unlockAdmin()">Unlock Admin</button>
+                `;
+                return;
+            }
+
+            const totalRecipes = Object.keys(recipes).length;
+            const totalUsers = Object.keys(users).length;
+            const userEntries = Object.entries(users);
+
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h3>Admin Controls</h3>
+                    <button class="card-btn" onclick="window.lockAdmin()">Lock</button>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="stat-val">${totalRecipes}</div>
+                        <div class="stat-lbl">Recipes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-val">${totalUsers}</div>
+                        <div class="stat-lbl">Profiles</div>
+                    </div>
+                </div>
+
+                <div class="utility-box" style="margin-bottom:16px;">
+                    <div class="utility-title">Single-Time Admin Passcode</div>
+                    ${oneTimeAdminPasscode && oneTimeAdminPasscode.code ? `
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                            <span class="passcode-badge">${escapeHtml(oneTimeAdminPasscode.code)}</span>
+                            <button class="card-btn delete-btn" onclick="window.revokeOneTimePasscode()">Revoke</button>
+                        </div>
+                        <div style="font-size:0.78rem; color:var(--text-muted);">
+                            Active once. Burns automatically on next Admin unlock.
+                        </div>
+                    ` : `
+                        <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">No active single-time passcode.</div>
+                    `}
+                    <div style="display:flex; gap:8px; margin-top:8px;">
+                        <input type="text" id="customOtpInput" class="form-control" placeholder="Custom code (optional)">
+                        <button class="btn" style="width:auto; white-space:nowrap; padding:0 14px;" onclick="window.createOneTimePasscode()">Create 1-Time Code</button>
+                    </div>
+                </div>
+
+                <div class="form-group" style="display:flex; gap:8px;">
+                    <input type="text" id="newUserProfileName" class="form-control" placeholder="Add family member name...">
+                    <button class="btn" style="width:auto; padding:0 16px;" onclick="window.addUserProfile()">Add</button>
+                </div>
+                <div>
+                    ${userEntries.map(([id, u]) => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-color);">
+                            <span>${escapeHtml((u && u.name) || '')}</span>
+                            <button class="card-btn delete-btn" onclick="window.removeUserProfile('${escapeAttr(id)}')">Remove</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        window.createOneTimePasscode = function() {
+            if (!isAdmin) return;
+            const custom = document.getElementById('customOtpInput')?.value.trim();
+            const code = custom || String(Math.floor(100000 + Math.random() * 900000));
+            set(adminPasscodeRef, {
+                code,
+                createdAt: Date.now(),
+                createdBy: currentUser
+            }).then(() => {
+                alert(`Single-time admin passcode created: ${code}`);
+            });
+        };
+
+        window.revokeOneTimePasscode = function() {
+            if (!isAdmin) return;
+            remove(adminPasscodeRef);
+        };
+
+        window.unlockAdmin = function() {
+            const pass = document.getElementById('adminPassInput')?.value.trim() || '';
+            if (!pass) {
+                alert('Enter the admin password or one-time code.');
+                return;
+            }
+            if (oneTimeAdminPasscode && oneTimeAdminPasscode.code && pass === oneTimeAdminPasscode.code) {
+                remove(adminPasscodeRef);
+                isAdmin = true;
+            } else if (pass === ADMIN_PASSCODE) {
+                isAdmin = true;
+            } else {
+                alert('Incorrect admin password or code.');
+                return;
+            }
+            localStorage.setItem('recipe_admin_auth', 'true');
+            updateAdminHeaderUI();
+            renderAdminView();
+            window.filterAndRenderRecipes();
+        };
+
+        window.lockAdmin = function() {
+            isAdmin = false;
+            localStorage.setItem('recipe_admin_auth', 'false');
+            updateAdminHeaderUI();
+            renderAdminView();
+            window.filterAndRenderRecipes();
+        };
+
+        window.addUserProfile = function() {
+            const name = document.getElementById('newUserProfileName')?.value.trim();
+            if (!name) return;
+            push(usersRef, { name });
+            document.getElementById('newUserProfileName').value = '';
+        };
+
+        window.removeUserProfile = function(id) {
+            remove(ref(db, `users/${id}`));
+        };
+
+        function sanitizeUrl(url) {
+            if (!url) return '';
+            try {
+                const parsed = new URL(url);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                    return parsed.href;
+                }
+            } catch (_) {
+                return '';
+            }
+            return '';
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
