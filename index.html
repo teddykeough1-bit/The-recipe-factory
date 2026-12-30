@@ -216,6 +216,7 @@
             border: 1px solid var(--border-color);
             position: relative;
             overflow: hidden;
+            cursor: pointer;
         }
 
         .recipe-img {
@@ -366,6 +367,11 @@
         .btn:active {
             background: var(--primary-dark);
         }
+        .btn:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
 
         .admin-card {
             background: white;
@@ -410,6 +416,7 @@
             left: 0 !important;
             width: 100vw !important;
             height: 100vh !important;
+            height: 100dvh !important;
             background: #FFFFFF !important;
             z-index: 99999 !important;
             flex-direction: column !important;
@@ -421,6 +428,7 @@
             background: #FFFFFF !important;
             width: 100vw !important;
             height: 100vh !important;
+            height: 100dvh !important;
             max-width: none !important;
             max-height: none !important;
             border-radius: 0 !important;
@@ -441,7 +449,7 @@
             padding: 24px !important;
             overflow-y: auto !important;
             flex: 1 !important;
-            padding-bottom: 80px !important;
+            padding-bottom: calc(80px + var(--safe-bottom)) !important;
         }
         .app-modal-close {
             background: none !important;
@@ -491,7 +499,7 @@
             margin: 8px 0;
         }
 
-        /* CLEAN SLIDE COOKING MODE (NO STEP LABELS / NO UNDERSCORES / NO INGREDIENTS) */
+        /* CLEAN SLIDE COOKING MODE */
         .cooking-mode-overlay {
             display: none;
             position: fixed;
@@ -500,6 +508,7 @@
             z-index: 100000;
             flex-direction: column;
             padding: 24px;
+            padding-bottom: calc(24px + var(--safe-bottom));
         }
         .cooking-mode-overlay.active {
             display: flex;
@@ -516,6 +525,7 @@
             border-radius: 12px;
             margin: 16px 0;
             border: 1px solid var(--border-color);
+            overflow-y: auto;
         }
         .step-focus-text {
             font-size: 1.45rem;
@@ -599,10 +609,10 @@
             </div>
             <div class="form-group">
                 <label>Preset Cooking Timer (Minutes, Optional)</label>
-                <input type="number" id="upTimerMins" class="form-control" placeholder="e.g., 25">
+                <input type="number" id="upTimerMins" class="form-control" min="0" placeholder="e.g., 25">
             </div>
             <div class="form-group">
-                <label>Dietary & Quick Tags</label>
+                <label>Dietary &amp; Quick Tags</label>
                 <div style="display:flex; gap:12px; font-size:0.9rem; flex-wrap:wrap;">
                     <label><input type="checkbox" id="tagVeg"> Vegetarian</label>
                     <label><input type="checkbox" id="tagGF"> Gluten-Free</label>
@@ -635,7 +645,7 @@
                 <button class="app-modal-close" onclick="window.closeAppModal()">&times;</button>
             </div>
             <div class="app-modal-body">
-                <img id="modalImage" class="recipe-img" style="display:none; height:240px;" alt="Recipe photo">
+                <img id="modalImage" class="recipe-img" style="display:none; height:240px;" alt="Recipe photo" onerror="this.style.display='none'">
                 <h2 id="modalTitle" style="margin-bottom: 8px; font-size: 1.8rem;">Recipe Title</h2>
 
                 <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
@@ -653,7 +663,8 @@
                         <button class="scale-btn" onclick="window.scaleIngredients(4, this)">4x Quadruple</button>
                     </div>
                     <div class="scale-btns">
-                        <button class="scale-btn active" id="unitMetricBtn" onclick="window.toggleUnits('metric')">Metric (g/ml)</button>
+                        <button class="scale-btn" id="unitOriginalBtn" onclick="window.toggleUnits('original')">Original</button>
+                        <button class="scale-btn" id="unitMetricBtn" onclick="window.toggleUnits('metric')">Metric (g/ml)</button>
                         <button class="scale-btn" id="unitImperialBtn" onclick="window.toggleUnits('imperial')">Imperial (oz/cups)</button>
                     </div>
                 </div>
@@ -709,12 +720,12 @@
         <div class="step-focus-card" id="stepFocusCard"></div>
 
         <div style="display:flex; gap:12px;">
-            <button class="btn" style="background:#666;" onclick="window.navSlide(-1)">Previous</button>
-            <button class="btn" onclick="window.navSlide(1)">Next</button>
+            <button class="btn" id="prevSlideBtn" style="background:#666;" onclick="window.navSlide(-1)">Previous</button>
+            <button class="btn" id="nextSlideBtn" onclick="window.navSlide(1)">Next</button>
         </div>
     </div>
 
-    <!-- BOTTOM NAVIGATION (NO LISTS OR GROCERY) -->
+    <!-- BOTTOM NAVIGATION -->
     <nav>
         <button class="nav-item active" onclick="window.switchView('browse', this)">
             <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
@@ -744,6 +755,9 @@
             appId: "1:399882784864:web:687cc4440ee53e00d8b305"
         };
 
+        // Change this to your preferred family admin passcode
+        const ADMIN_PASSCODE = '1234';
+
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const recipesRef = ref(db, 'recipes');
@@ -758,7 +772,7 @@
         let currentModalKey = null;
         let currentModalRecipe = null;
         let currentScale = 1;
-        let currentUnitSystem = 'metric';
+        let currentUnitSystem = 'original';
 
         let timerInterval = null;
         let timerSeconds = 0;
@@ -770,6 +784,11 @@
         onValue(recipesRef, (snapshot) => {
             recipes = snapshot.val() || {};
             window.filterAndRenderRecipes();
+            // Keep open modal synced with live Firebase updates (e.g. reviews, cooked count)
+            if (currentModalKey && recipes[currentModalKey]) {
+                currentModalRecipe = recipes[currentModalKey];
+                renderReviews();
+            }
         });
 
         onValue(usersRef, (snapshot) => {
@@ -797,7 +816,7 @@
         function renderHeaderUserDropdown() {
             const select = document.getElementById('headerUserSelect');
             if (!select) return;
-            const userList = ['Guest', ...Object.values(users).map(u => u.name).filter(Boolean)];
+            const userList = ['Guest', ...Object.values(users).map(u => u && u.name).filter(Boolean)];
             if (!userList.includes(currentUser)) {
                 currentUser = 'Guest';
                 localStorage.setItem('recipe_current_user', 'Guest');
@@ -867,7 +886,7 @@
             }
 
             if (entries.length === 0) {
-                grid.innerHTML = `<div class="recipe-card"><p style="color:var(--text-muted);">No matching recipes found.</p></div>`;
+                grid.innerHTML = `<div class="recipe-card" style="cursor:default;"><p style="color:var(--text-muted);">No matching recipes found.</p></div>`;
                 return;
             }
 
@@ -877,7 +896,8 @@
                 const tags = Array.isArray(r.tags) ? r.tags : [];
                 const timerBadge = r.timerMins ? `<span>⏱ ${Number(r.timerMins)}m</span>` : '';
                 const cookedBadge = r.cookedCount ? `<span>🍳 ${Number(r.cookedCount)}</span>` : '';
-                const imgHtml = r.image ? `<img src="${escapeAttr(r.image)}" class="recipe-img" alt="${escapeAttr(r.title || 'Recipe')}" onerror="this.style.display='none'">` : '';
+                const safeImg = sanitizeUrl(r.image);
+                const imgHtml = safeImg ? `<img src="${escapeAttr(safeImg)}" class="recipe-img" alt="${escapeAttr(r.title || 'Recipe')}" onerror="this.style.display='none'">` : '';
 
                 return `
                     <div class="recipe-card" onclick="window.openRecipeModal('${escapeAttr(key)}')">
@@ -924,8 +944,8 @@
         window.saveUploadedRecipe = function() {
             const title = document.getElementById('upTitle').value.trim();
             const category = document.getElementById('upCategory').value;
-            const image = document.getElementById('upImage').value.trim();
-            const timerMins = parseInt(document.getElementById('upTimerMins').value, 10) || 0;
+            const image = sanitizeUrl(document.getElementById('upImage').value.trim());
+            const timerMins = Math.max(0, parseInt(document.getElementById('upTimerMins').value, 10) || 0);
             const ingredients = document.getElementById('upIngredients').value.trim();
             const details = document.getElementById('upDetails').value.trim();
 
@@ -962,6 +982,8 @@
                 document.getElementById('tagGF').checked = false;
                 document.getElementById('tagQuick').checked = false;
                 window.switchView('browse', document.querySelectorAll('nav .nav-item')[0]);
+            }).catch((err) => {
+                alert('Could not save recipe: ' + (err.message || 'Database error'));
             });
         };
 
@@ -971,31 +993,33 @@
             currentModalKey = key;
             currentModalRecipe = r;
             currentScale = 1;
-            currentUnitSystem = 'metric';
+            currentUnitSystem = 'original';
 
             document.getElementById('modalCategory').innerText = (r.category || 'mains').toUpperCase();
             document.getElementById('modalTitle').innerText = r.title || 'Untitled Recipe';
 
             const imgEl = document.getElementById('modalImage');
-            if (r.image) {
-                imgEl.src = r.image;
+            const safeImg = sanitizeUrl(r.image);
+            if (safeImg) {
+                imgEl.src = safeImg;
                 imgEl.style.display = 'block';
             } else {
+                imgEl.src = '';
                 imgEl.style.display = 'none';
             }
 
-            document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
-            const firstScaleBtn = document.querySelector('.utility-box .scale-btn');
-            if (firstScaleBtn) firstScaleBtn.classList.add('active');
-            document.getElementById('unitMetricBtn').classList.add('active');
-            document.getElementById('unitImperialBtn').classList.remove('active');
+            // Reset scale buttons to 1x
+            document.querySelectorAll('.utility-box .scale-btns:first-of-type .scale-btn').forEach((b, i) => {
+                b.classList.toggle('active', i === 0);
+            });
+            updateUnitButtonsUI();
 
             renderScaledIngredients();
             document.getElementById('modalDetails').innerText = r.details || 'No instructions listed.';
             renderReviews();
 
             window.resetTimer();
-            if (r.timerMins) {
+            if (r.timerMins && Number(r.timerMins) > 0) {
                 timerSeconds = Number(r.timerMins) * 60;
                 updateTimerDisplay();
             }
@@ -1019,13 +1043,19 @@
 
         window.toggleUnits = function(system) {
             currentUnitSystem = system;
-            document.getElementById('unitMetricBtn').classList.toggle('active', system === 'metric');
-            document.getElementById('unitImperialBtn').classList.toggle('active', system === 'imperial');
+            updateUnitButtonsUI();
             renderScaledIngredients();
         };
 
+        function updateUnitButtonsUI() {
+            document.getElementById('unitOriginalBtn').classList.toggle('active', currentUnitSystem === 'original');
+            document.getElementById('unitMetricBtn').classList.toggle('active', currentUnitSystem === 'metric');
+            document.getElementById('unitImperialBtn').classList.toggle('active', currentUnitSystem === 'imperial');
+        }
+
         function convertLineUnits(line, scale, system) {
-            const scaledLine = line.replace(/(\d+(?:\.\d+)?|\d+\s*\/\s*\d+)/g, (match) => {
+            // Properly handle mixed numbers (e.g., "1 1/2"), simple fractions ("1/2"), and decimals ("0.5")
+            const scaledLine = line.replace(/(\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d+(?:\.\d+)?)/g, (match) => {
                 const val = parseFractionOrFloat(match);
                 if (isNaN(val)) return match;
                 const res = +(val * scale).toFixed(2);
@@ -1036,15 +1066,24 @@
                 return scaledLine
                     .replace(/\b(\d+(?:\.\d+)?)\s*(?:oz|ounces?)\b/gi, (_, n) => `${Math.round(parseFloat(n) * 28.35)} g`)
                     .replace(/\b(\d+(?:\.\d+)?)\s*(?:cups?)\b/gi, (_, n) => `${Math.round(parseFloat(n) * 240)} ml`);
-            } else {
+            } else if (system === 'imperial') {
                 return scaledLine
                     .replace(/\b(\d+(?:\.\d+)?)\s*(?:g|grams?)\b/gi, (_, n) => `${(parseFloat(n) / 28.35).toFixed(1)} oz`)
                     .replace(/\b(\d+(?:\.\d+)?)\s*(?:ml)\b/gi, (_, n) => `${(parseFloat(n) / 240).toFixed(2)} cups`);
             }
+            return scaledLine;
         }
 
         function parseFractionOrFloat(str) {
             const clean = str.trim();
+            // Mixed number like "1 1/2"
+            const mixedMatch = clean.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+            if (mixedMatch) {
+                const whole = parseFloat(mixedMatch[1]);
+                const num = parseFloat(mixedMatch[2]);
+                const den = parseFloat(mixedMatch[3]);
+                if (den) return whole + num / den;
+            }
             if (clean.includes('/')) {
                 const parts = clean.split('/').map(s => parseFloat(s.trim()));
                 if (parts.length === 2 && parts[1]) return parts[0] / parts[1];
@@ -1082,11 +1121,15 @@
                 'Instructions:',
                 currentModalRecipe.details || ''
             ].join('\n');
-            navigator.clipboard?.writeText(text).then(() => {
-                alert('Recipe copied to clipboard.');
-            }).catch(() => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Recipe copied to clipboard.');
+                }).catch(() => {
+                    alert(text);
+                });
+            } else {
                 alert(text);
-            });
+            }
         };
 
         window.submitRecipeReview = function() {
@@ -1172,7 +1215,7 @@
             updateTimerDisplay();
         };
 
-        // Clean Slide Cooking Mode (no "Step 1", no "Next Slide" label, no "___", no ingredients)
+        // Clean Slide Cooking Mode
         window.startCookingMode = function() {
             const rawDetails = currentModalRecipe?.details || '';
             const rawLines = rawDetails
@@ -1190,6 +1233,10 @@
             const card = document.getElementById('stepFocusCard');
             const text = slides[currentSlideIdx] || '';
             card.innerHTML = `<div class="step-focus-text">${escapeHtml(text)}</div>`;
+            const prevBtn = document.getElementById('prevSlideBtn');
+            const nextBtn = document.getElementById('nextSlideBtn');
+            if (prevBtn) prevBtn.disabled = currentSlideIdx <= 0;
+            if (nextBtn) nextBtn.disabled = currentSlideIdx >= slides.length - 1;
         }
 
         window.navSlide = function(dir) {
@@ -1247,7 +1294,7 @@
                 <div>
                     ${userEntries.map(([id, u]) => `
                         <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-color);">
-                            <span>${escapeHtml(u.name || '')}</span>
+                            <span>${escapeHtml((u && u.name) || '')}</span>
                             <button class="card-btn delete-btn" onclick="window.removeUserProfile('${escapeAttr(id)}')">Remove</button>
                         </div>
                     `).join('')}
@@ -1257,12 +1304,14 @@
 
         window.unlockAdmin = function() {
             const pass = document.getElementById('adminPassInput')?.value || '';
-            if (pass === '1234' || pass.length > 0) {
+            if (pass === ADMIN_PASSCODE) {
                 isAdmin = true;
                 localStorage.setItem('recipe_admin_auth', 'true');
                 updateAdminHeaderUI();
                 renderAdminView();
                 window.filterAndRenderRecipes();
+            } else {
+                alert('Incorrect admin passcode.');
             }
         };
 
@@ -1285,6 +1334,19 @@
             remove(ref(db, `users/${id}`));
         };
 
+        function sanitizeUrl(url) {
+            if (!url) return '';
+            try {
+                const parsed = new URL(url);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                    return parsed.href;
+                }
+            } catch (_) {
+                return '';
+            }
+            return '';
+        }
+
         function escapeHtml(str) {
             return String(str)
                 .replace(/&/g, '&amp;')
@@ -1299,3 +1361,4 @@
     </script>
 </body>
 </html>
+```[cite: 2]
