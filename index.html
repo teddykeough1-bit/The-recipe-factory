@@ -873,10 +873,11 @@
         });
     </script>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, push, onValue, update, remove, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    <!-- Traditional (namespaced compat) Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
+    <script>
         const firebaseConfig = {
             apiKey: "AIzaSyCv18t11RS-xlsLiAuhHTTqkgTqCknlnQ",
             authDomain: "the-recipe-factory-b31e1.firebaseapp.com",
@@ -903,12 +904,14 @@
             }
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-        const recipesRef = ref(db, 'recipes');
-        const usersRef = ref(db, 'users');
-        const groceryRef = ref(db, 'groceryList');
-        const adminPasscodeRef = ref(db, 'adminOneTimePasscode');
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+        const recipesRef = db.ref('recipes');
+        const usersRef = db.ref('users');
+        const groceryRef = db.ref('groceryList');
+        const adminPasscodeRef = db.ref('adminOneTimePasscode');
 
         let recipes = {};
         let users = {};
@@ -937,8 +940,8 @@
         }
 
         function onDbValue(dbRef, label, onData) {
-            return onValue(
-                dbRef,
+            dbRef.on(
+                'value',
                 (snapshot) => onData(snapshot.val() || null),
                 (err) => {
                     console.error(`Firebase read failed (${label})`, err);
@@ -1108,14 +1111,14 @@
             const idx = favs.indexOf(currentUser);
             if (idx >= 0) favs.splice(idx, 1);
             else favs.push(currentUser);
-            update(ref(db, `recipes/${key}`), { favorites: favs })
+            recipesRef.child(key).update({ favorites: favs })
                 .catch(err => handleDbError('Favorite update failed', err));
         };
 
         window.deleteRecipe = function(key) {
             if (!isAdmin) return;
             if (confirm('Delete this recipe?')) {
-                remove(ref(db, `recipes/${key}`))
+                recipesRef.child(key).remove()
                     .catch(err => handleDbError('Delete failed', err));
                 if (currentModalKey === key) window.closeAppModal();
             }
@@ -1200,7 +1203,7 @@
             if (document.getElementById('tagGF').checked) tags.push('gluten-free');
             if (document.getElementById('tagQuick').checked) tags.push('quick');
 
-            push(recipesRef, {
+            recipesRef.push({
                 title,
                 category,
                 image,
@@ -1273,10 +1276,10 @@
                     const [id, item] = existing;
                     const nextQty = +((item.qty || 0) + parsed.qty).toFixed(2);
                     const nextLabel = `${nextQty} ${item.unit} ${item.name}`.trim();
-                    update(ref(db, `groceryList/${id}`), { qty: nextQty, label: nextLabel })
+                    groceryRef.child(id).update({ qty: nextQty, label: nextLabel })
                         .catch(err => handleDbError('Grocery merge failed', err));
                 } else {
-                    push(groceryRef, {
+                    groceryRef.push({
                         label: line,
                         qty: parsed.qty,
                         unit: parsed.unit,
@@ -1298,7 +1301,7 @@
             const input = document.getElementById('groceryCustomInput');
             const label = input?.value.trim();
             if (!label) return;
-            push(groceryRef, {
+            groceryRef.push({
                 label,
                 qty: null,
                 unit: '',
@@ -1315,26 +1318,26 @@
         };
 
         window.toggleGroceryItem = function(id, checked) {
-            update(ref(db, `groceryList/${id}`), { checked: !!checked })
+            groceryRef.child(id).update({ checked: !!checked })
                 .catch(err => handleDbError('Grocery update failed', err));
         };
 
         window.removeGroceryItem = function(id) {
-            remove(ref(db, `groceryList/${id}`))
+            groceryRef.child(id).remove()
                 .catch(err => handleDbError('Remove failed', err));
         };
 
         window.clearCheckedGrocery = function() {
             Object.entries(groceryItems).forEach(([id, item]) => {
                 if (item && item.checked) {
-                    remove(ref(db, `groceryList/${id}`)).catch(err => handleDbError('Clear failed', err));
+                    groceryRef.child(id).remove().catch(err => handleDbError('Clear failed', err));
                 }
             });
         };
 
         window.clearAllGrocery = function() {
             if (!confirm('Clear the entire grocery list?')) return;
-            set(groceryRef, null).catch(err => handleDbError('Clear all failed', err));
+            groceryRef.set(null).catch(err => handleDbError('Clear all failed', err));
         };
 
         window.copyGroceryList = function() {
@@ -1494,7 +1497,7 @@
         window.markRecipeCooked = function() {
             if (!currentModalKey || !currentModalRecipe) return;
             const nextCount = (currentModalRecipe.cookedCount || 0) + 1;
-            update(ref(db, `recipes/${currentModalKey}`), { cookedCount: nextCount })
+            recipesRef.child(currentModalKey).update({ cookedCount: nextCount })
                 .then(() => {
                     currentModalRecipe.cookedCount = nextCount;
                     alert('Marked as cooked today!');
@@ -1534,7 +1537,7 @@
                 date: new Date().toLocaleDateString()
             });
 
-            update(ref(db, `recipes/${currentModalKey}`), { reviews }).then(() => {
+            recipesRef.child(currentModalKey).update({ reviews }).then(() => {
                 currentModalRecipe.reviews = reviews;
                 document.getElementById('reviewTextInput').value = '';
                 renderReviews();
@@ -1710,7 +1713,7 @@
             if (!isAdmin) return;
             const custom = document.getElementById('customOtpInput')?.value.trim();
             const code = custom || String(Math.floor(100000 + Math.random() * 900000));
-            set(adminPasscodeRef, {
+            adminPasscodeRef.set({
                 code,
                 createdAt: Date.now(),
                 createdBy: currentUser
@@ -1721,7 +1724,7 @@
 
         window.revokeOneTimePasscode = function() {
             if (!isAdmin) return;
-            remove(adminPasscodeRef).catch(err => handleDbError('Could not revoke code', err));
+            adminPasscodeRef.remove().catch(err => handleDbError('Could not revoke code', err));
         };
 
         window.unlockAdmin = function() {
@@ -1731,7 +1734,7 @@
                 return;
             }
             if (oneTimeAdminPasscode && oneTimeAdminPasscode.code && pass === oneTimeAdminPasscode.code) {
-                remove(adminPasscodeRef).catch(err => handleDbError('Code burn failed', err));
+                adminPasscodeRef.remove().catch(err => handleDbError('Code burn failed', err));
                 isAdmin = true;
             } else if (pass === ADMIN_PASSCODE) {
                 isAdmin = true;
@@ -1756,13 +1759,13 @@
         window.addUserProfile = function() {
             const name = document.getElementById('newUserProfileName')?.value.trim();
             if (!name) return;
-            push(usersRef, { name }).then(() => {
+            usersRef.push({ name }).then(() => {
                 document.getElementById('newUserProfileName').value = '';
             }).catch(err => handleDbError('Could not add profile', err));
         };
 
         window.removeUserProfile = function(id) {
-            remove(ref(db, `users/${id}`)).catch(err => handleDbError('Could not remove profile', err));
+            usersRef.child(id).remove().catch(err => handleDbError('Could not remove profile', err));
         };
 
         function sanitizeUrl(url) {
